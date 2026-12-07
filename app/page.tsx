@@ -10,6 +10,7 @@ import {
 import { getSupabase } from "@/lib/supabase";
 import KnowledgeHubs from "@/components/knowledge-hubs";
 import PlannerGoals from "@/components/planner-goals";
+import PublishingHub from "@/components/publishing-hub";
 
 type Book = {
   id: string; title: string; genre: string; premise: string;
@@ -255,7 +256,8 @@ export default function Home() {
           {["knowledge","characters","research"].includes(section) && <KnowledgeHubs section={section as "knowledge" | "characters" | "research"} userId={user.id} books={books} activeBookId={activeBookId} onBookChange={setActiveBookId} />}
 
           {["planner","goals"].includes(section) && <PlannerGoals section={section as "planner" | "goals"} userId={user.id} books={books} activeBookId={activeBookId} onBookChange={setActiveBookId} />}
-          {["publishing","library","settings"].includes(section) && <div className="coming-soon"><div className="coming-icon"><WandSparkles size={27}/></div><span className="eyebrow">PART OF YOUR AUTHOR COMMAND CENTER</span><h1>{heading()}</h1><p>This hub is mapped into the BookBae workspace. We're building it in connected pieces so your projects, notes and publishing progress stay together.</p><div className="coming-checks"><span><CheckCircle2 size={16}/> Connected to your studio navigation</span><span><CheckCircle2 size={16}/> Your existing writing stays in Supabase</span></div><button className="secondary-button" onClick={() => setSection("home")}>Back to overview</button></div>}
+          {["publishing","library"].includes(section) && <PublishingHub section={section as "publishing" | "library"} userId={user.id} books={books} activeBookId={activeBookId} onBookChange={setActiveBookId} />}
+          {section === "settings" && <div className="coming-soon"><div className="coming-icon"><WandSparkles size={27}/></div><span className="eyebrow">PART OF YOUR AUTHOR COMMAND CENTER</span><h1>{heading()}</h1><p>This hub is mapped into the BookBae workspace. We're building it in connected pieces so your projects, notes and publishing progress stay together.</p><div className="coming-checks"><span><CheckCircle2 size={16}/> Connected to your studio navigation</span><span><CheckCircle2 size={16}/> Your existing writing stays in Supabase</span></div><button className="secondary-button" onClick={() => setSection("home")}>Back to overview</button></div>}
         </div>
       </section>
 
