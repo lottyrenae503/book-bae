@@ -57,6 +57,12 @@ export default function KnowledgeHubs({ section, userId, books, activeBookId, on
   const [message, setMessage] = useState("");
 
   useEffect(() => {
+    setTitle(""); setContent(""); setTagsText(""); setEditingId(null);
+    setKind(section === "characters" ? "character" : section === "research" ? "research" : "note");
+    setFilter("all"); setSearch(""); setError(""); setMessage("");
+  }, [section]);
+
+  useEffect(() => {
     if (!activeBookId) { setEntries([]); return; }
     let live = true;
     getSupabase().from("knowledge_entries").select("*").eq("book_id", activeBookId).eq("user_id", userId).order("updated_at", { ascending: false })
