@@ -39,3 +39,47 @@
 .empty-state.compact{padding:26px 18px}
 @media(max-width:900px){.knowledge-layout{grid-template-columns:1fr}.knowledge-editor{position:static}}
 @media(max-width:720px){.hub-book-picker{width:100%}.knowledge-tools{align-items:stretch;flex-direction:column}.knowledge-tools select{max-width:none;width:100%}.knowledge-count{gap:10px;align-items:flex-start}.knowledge-entry{padding:14px}}
+
+
+/* Writing Planner and Goals & Progress */
+.planner-heading{align-items:flex-end}
+.planner-book-picker{display:grid;gap:7px;min-width:205px;font-size:9px;letter-spacing:1px;font-weight:700;color:var(--muted)}
+.planner-book-picker select{border:1px solid var(--line);border-radius:9px;padding:11px 12px;background:#fff;color:var(--ink);font-size:12px;letter-spacing:0}
+.planner-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin-bottom:18px}
+.planner-summary .stat-card{min-height:112px}
+.planner-summary .date-stat{font-size:23px}
+.planner-columns{display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);gap:18px;align-items:start}
+.planner-form h2,.goals-columns h2{display:flex;align-items:center;gap:9px;font:600 18px 'Playfair Display',serif;margin:0 0 18px}
+.planner-form form{display:grid;gap:14px}
+.planner-form label,.goals-columns label{display:grid;gap:7px;font-size:11px;font-weight:700;color:#686273}
+.planner-form label input,.planner-form label select,.goals-columns input,.goals-columns textarea{border:1px solid var(--line);border-radius:9px;padding:11px 12px;background:#fff;color:var(--ink);font-size:12px;width:100%;min-width:0}
+.planner-divider{height:1px;background:var(--line);margin:24px 0}
+.planner-list-panel{background:#fff;border:1px solid var(--line);border-radius:13px;padding:20px}
+.planner-list-section+.planner-list-section{border-top:1px solid var(--line);margin-top:20px;padding-top:19px}
+.planner-list-section .section-heading{margin:0 0 12px}
+.planner-list-section .section-heading h2,.session-history .section-heading h2{font:600 19px 'Playfair Display',serif;margin:0 0 4px}
+.planner-row{display:flex;align-items:center;gap:11px;padding:12px 3px;border-bottom:1px solid #f1edf3;min-width:0}
+.planner-row:last-child{border-bottom:0}
+.check-control,.row-delete{border:0;background:none;color:var(--purple);padding:5px;display:grid;place-items:center;flex-shrink:0}
+.row-delete{color:#aaa2b2}
+.planner-row-main{display:grid;gap:4px;min-width:0;flex:1}
+.planner-row-main b{font-size:12px;font-weight:700;overflow-wrap:anywhere}
+.planner-row-main span{font-size:10px;color:var(--muted);line-height:1.5}
+.planner-row.is-done .planner-row-main b{text-decoration:line-through;color:#9b95a3}
+.planner-row.is-done .check-control{color:var(--green)}
+.planner-empty{font-size:11px;line-height:1.7;color:var(--muted);padding:10px 2px}
+.goals-columns{grid-template-columns:repeat(2,minmax(0,1fr))}
+.goals-columns .hub-form{min-width:0}
+.goals-columns .hub-form>p{margin:0 0 17px}
+.goals-columns label{margin:15px 0}
+.goals-columns textarea{min-height:80px;resize:vertical}
+.goal-progress{border-top:1px solid var(--line);margin-top:23px;padding-top:17px}
+.goal-progress>div:first-child{display:flex;justify-content:space-between;gap:10px;font-size:10px;color:var(--muted);margin-bottom:10px}
+.goal-progress b{color:var(--ink)}
+.progress-track{height:8px;background:#eee8f6;border-radius:20px;overflow:hidden}
+.progress-track span{display:block;height:100%;background:var(--purple);border-radius:20px;transition:width .25s}
+.session-history{margin-top:18px}
+.session-date{width:43px;height:43px;border-radius:10px;background:var(--lavender-soft);display:grid;place-items:center;color:var(--purple-dark);font-size:10px;font-weight:700;flex-shrink:0}
+.planner-feedback{font-size:11px;color:var(--green);margin:13px 2px}
+@media(max-width:900px){.planner-columns,.goals-columns{grid-template-columns:1fr}.planner-form{position:static}}
+@media(max-width:720px){.planner-heading{align-items:stretch}.planner-book-picker{width:100%}.planner-summary{grid-template-columns:1fr 1fr}.planner-summary .stat-card:last-child{grid-column:1/-1}.planner-list-panel{padding:15px}.planner-row-main b{font-size:11px}}
