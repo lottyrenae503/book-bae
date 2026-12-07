@@ -59,14 +59,14 @@ export default function KnowledgeHubs({ section, userId, books, activeBookId, on
   useEffect(() => {
     if (!activeBookId) { setEntries([]); return; }
     let live = true;
-    getSupabase().from("knowledge_entries").select("*").eq("book_id", activeBookId).order("updated_at", { ascending: false })
+    getSupabase().from("knowledge_entries").select("*").eq("book_id", activeBookId).eq("user_id", userId).order("updated_at", { ascending: false })
       .then(({ data, error: loadError }) => {
         if (!live) return;
         if (loadError) setError(loadError.message);
         else setEntries(data ?? []);
       });
     return () => { live = false; };
-  }, [activeBookId]);
+  }, [activeBookId, userId]);
 
   const visibleEntries = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -96,7 +96,7 @@ export default function KnowledgeHubs({ section, userId, books, activeBookId, on
       updated_at: new Date().toISOString(),
     };
     const result = editingId
-      ? await getSupabase().from("knowledge_entries").update(payload).eq("id", editingId).select().single()
+      ? await getSupabase().from("knowledge_entries").update(payload).eq("id", editingId).eq("user_id", userId).select().single()
       : await getSupabase().from("knowledge_entries").insert(payload).select().single();
     setBusy(false);
     if (result.error) { setError(result.error.message); return; }
@@ -106,7 +106,7 @@ export default function KnowledgeHubs({ section, userId, books, activeBookId, on
 
   async function deleteEntry(id: string) {
     if (!window.confirm("Delete this entry from this project?")) return;
-    const { error: deleteError } = await getSupabase().from("knowledge_entries").delete().eq("id", id);
+    const { error: deleteError } = await getSupabase().from("knowledge_entries").delete().eq("id", id).eq("user_id", userId);
     if (deleteError) setError(deleteError.message);
     else { setEntries((old) => old.filter((entry) => entry.id !== id)); if (editingId === id) resetForm(); setMessage("Entry deleted."); }
   }
