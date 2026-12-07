@@ -84,7 +84,7 @@ export default function PublishingHub({ section, userId, books, activeBookId, on
       tagline: tagline.trim(),
       blurb: blurb.trim(),
       excerpt: excerpt.trim(),
-      published: false,
+      published: preview?.published ?? false,
       updated_at: new Date().toISOString(),
     };
     const { data, error: saveError } = await getSupabase().from("book_previews").upsert(payload, { onConflict: "book_id" }).select("book_id,user_id,title,author_name,tagline,blurb,excerpt,published").single();
