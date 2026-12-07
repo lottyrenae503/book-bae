@@ -1,0 +1,262 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import {
+  BookOpen, Feather, LayoutDashboard, Library, Lightbulb, PenLine, Search,
+  Settings, Sparkles, Target, CalendarDays, FileText, Music2, Users, Plus,
+  ChevronRight, Clock3, LogOut, Menu, X, Save, BookMarked, WandSparkles,
+  FolderOpen, CircleHelp, CheckCircle2
+} from "lucide-react";
+import { getSupabase } from "@/lib/supabase";
+
+type Book = {
+  id: string; title: string; genre: string; premise: string;
+  target_word_count: number; daily_word_goal: number; author_name: string;
+  book_type: string; created_at: string;
+};
+type Chapter = {
+  id: string; book_id: string; title: string; position: number;
+  content: string; status: "idea" | "draft" | "revising" | "done";
+};
+type Entry = { id: string; book_id: string; kind: string; title: string; content: string; tags: string[] };
+
+const templates = [
+  { name: "Novel", detail: "Build a world, shape a plot, bring characters to life.", icon: BookOpen, type: "fiction" },
+  { name: "Memoir", detail: "Turn lived experience into a story worth keeping.", icon: Feather, type: "memoir" },
+  { name: "Nonfiction", detail: "Organize expertise, ideas and research into a clear book.", icon: Library, type: "nonfiction" },
+  { name: "Poetry Collection", detail: "Gather poems, themes and collections in one place.", icon: Sparkles, type: "poetry" },
+  { name: "Songwriting & Lyrics", detail: "Capture verses, hooks, bridges and song concepts.", icon: Music2, type: "lyrics" },
+  { name: "Children's Book", detail: "Create age-aware stories and illustration notes.", icon: BookMarked, type: "childrens" },
+  { name: "Workbook", detail: "Build guided lessons, prompts and exercises.", icon: FileText, type: "workbook" },
+  { name: "Self-help", detail: "Shape practical guidance into an actionable book.", icon: Target, type: "self_help" },
+];
+
+const navGroups = [
+  { label: "WORKSPACE", items: [
+    { id: "home", label: "Overview", icon: LayoutDashboard },
+    { id: "books", label: "My Bookshelf", icon: Library },
+    { id: "editor", label: "Writing Desk", icon: PenLine },
+    { id: "templates", label: "Templates", icon: FileText },
+  ]},
+  { label: "AUTHOR HUBS", items: [
+    { id: "knowledge", label: "Knowledge Bank", icon: Lightbulb },
+    { id: "characters", label: "Characters & Worlds", icon: Users },
+    { id: "research", label: "Research Vault", icon: Search },
+    { id: "planner", label: "Writing Planner", icon: CalendarDays },
+    { id: "goals", label: "Goals & Progress", icon: Target },
+  ]},
+  { label: "PUBLISH", items: [
+    { id: "publishing", label: "Publishing Hub", icon: BookMarked },
+    { id: "library", label: "Published Library", icon: FolderOpen },
+  ]},
+];
+
+export default function Home() {
+  const [user, setUser] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [authMode, setAuthMode] = useState<"signin" | "signup">("signin");
+  const [section, setSection] = useState("home");
+  const [books, setBooks] = useState<Book[]>([]);
+  const [activeBookId, setActiveBookId] = useState("");
+  const [chapters, setChapters] = useState<Chapter[]>([]);
+  const [entries, setEntries] = useState<Entry[]>([]);
+  const [activeChapterId, setActiveChapterId] = useState("");
+  const [chapterTitle, setChapterTitle] = useState("");
+  const [chapterContent, setChapterContent] = useState("");
+  const [saveState, setSaveState] = useState("All changes saved");
+  const [showNewBook, setShowNewBook] = useState(false);
+  const [newTitle, setNewTitle] = useState("");
+  const [newType, setNewType] = useState("fiction");
+  const [newGenre, setNewGenre] = useState("");
+  const [newPremise, setNewPremise] = useState("");
+  const [entryKind, setEntryKind] = useState("note");
+  const [entryTitle, setEntryTitle] = useState("");
+  const [entryContent, setEntryContent] = useState("");
+  const [mobileNav, setMobileNav] = useState(false);
+
+  const activeBook = books.find((b) => b.id === activeBookId) ?? null;
+  const wordCount = useMemo(() => chapterContent.trim() ? chapterContent.trim().split(/\s+/).length : 0, [chapterContent]);
+  const totalWords = chapters.reduce((sum, c) => sum + (c.content.trim() ? c.content.trim().split(/\s+/).length : 0), 0);
+
+  useEffect(() => {
+    let mounted = true;
+    const supabase = getSupabase();
+    supabase.auth.getUser().then(({ data }) => {
+      if (!mounted) return;
+      setUser(data.user);
+      setLoading(false);
+    }).catch(() => { if (mounted) setLoading(false); });
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null);
+    });
+    return () => { mounted = false; listener.subscription.unsubscribe(); };
+  }, []);
+
+  useEffect(() => {
+    if (user) loadBooks();
+  }, [user]);
+
+  useEffect(() => {
+    if (activeBookId) loadBookWorkspace(activeBookId);
+    else { setChapters([]); setEntries([]); }
+  }, [activeBookId]);
+
+  async function loadBooks() {
+    try {
+      const { data, error } = await getSupabase().from("books").select("*").order("updated_at", { ascending: false });
+      if (error) throw error;
+      setBooks(data ?? []);
+      if (data?.length && !activeBookId) setActiveBookId(data[0].id);
+    } catch (e: any) { setError(e.message); }
+  }
+
+  async function loadBookWorkspace(bookId: string) {
+    const supabase = getSupabase();
+    const [chapterResult, entryResult] = await Promise.all([
+      supabase.from("chapters").select("*").eq("book_id", bookId).order("position"),
+      supabase.from("knowledge_entries").select("*").eq("book_id", bookId).order("updated_at", { ascending: false }),
+    ]);
+    if (chapterResult.error) setError(chapterResult.error.message);
+    else {
+      const rows = chapterResult.data ?? [];
+      setChapters(rows);
+      const selected = rows.find((c) => c.id === activeChapterId) ?? rows[0];
+      if (selected) {
+        setActiveChapterId(selected.id); setChapterTitle(selected.title); setChapterContent(selected.content ?? "");
+      } else {
+        setActiveChapterId(""); setChapterTitle(""); setChapterContent("");
+      }
+    }
+    if (entryResult.error) setError(entryResult.error.message);
+    else setEntries(entryResult.data ?? []);
+  }
+
+  async function authenticate(e: React.FormEvent) {
+    e.preventDefault(); setBusy(true); setError("");
+    const supabase = getSupabase();
+    const result = authMode === "signup"
+      ? await supabase.auth.signUp({ email, password })
+      : await supabase.auth.signInWithPassword({ email, password });
+    setBusy(false);
+    if (result.error) setError(result.error.message);
+    else if (authMode === "signup" && !result.data.session) setError("Check your email to confirm your account, then sign in.");
+    else setUser(result.data.user);
+  }
+
+  async function createBook(e: React.FormEvent) {
+    e.preventDefault(); if (!newTitle.trim() || !user) return;
+    setBusy(true); setError("");
+    const { data, error } = await getSupabase().from("books").insert({
+      user_id: user.id, title: newTitle.trim(), book_type: newType, genre: newGenre,
+      premise: newPremise, author_name: user.email ?? "", target_word_count: 80000, daily_word_goal: 1000,
+    }).select().single();
+    setBusy(false);
+    if (error) { setError(error.message); return; }
+    setBooks((old) => [data, ...old]); setActiveBookId(data.id); setSection("editor");
+    setNewTitle(""); setNewGenre(""); setNewPremise(""); setShowNewBook(false);
+  }
+
+  async function createChapter() {
+    if (!activeBookId) return;
+    const title = `Chapter ${chapters.length + 1}`;
+    const { data, error } = await getSupabase().from("chapters").insert({
+      user_id: user.id, book_id: activeBookId, title, position: chapters.length + 1, content: "", status: "draft",
+    }).select().single();
+    if (error) { setError(error.message); return; }
+    setChapters((old) => [...old, data]); setActiveChapterId(data.id); setChapterTitle(data.title); setChapterContent(""); setSection("editor");
+  }
+
+  async function saveChapter() {
+    if (!activeChapterId) return;
+    setSaveState("Saving…");
+    const { error } = await getSupabase().from("chapters").update({
+      title: chapterTitle, content: chapterContent, updated_at: new Date().toISOString(),
+    }).eq("id", activeChapterId);
+    if (error) { setError(error.message); setSaveState("Save failed"); }
+    else {
+      setSaveState("Saved just now");
+      setChapters((old) => old.map((c) => c.id === activeChapterId ? { ...c, title: chapterTitle, content: chapterContent } : c));
+    }
+  }
+
+  async function addKnowledge(e: React.FormEvent) {
+    e.preventDefault(); if (!activeBookId || !entryTitle.trim()) return;
+    const { data, error } = await getSupabase().from("knowledge_entries").insert({
+      user_id: user.id, book_id: activeBookId, kind: entryKind, title: entryTitle, content: entryContent, tags: [],
+    }).select().single();
+    if (error) { setError(error.message); return; }
+    setEntries((old) => [data, ...old]); setEntryTitle(""); setEntryContent("");
+  }
+
+  async function signOut() { await getSupabase().auth.signOut(); setUser(null); }
+
+  if (loading) return <main className="loading-screen"><div className="brand-mark"><Feather size={25}/></div><p>Opening your writing room…</p></main>;
+
+  if (!user) return (
+    <main className="auth-screen">
+      <section className="auth-art">
+        <div className="brand"><span className="brand-mark"><Feather size={24}/></span><span>BookBae <b>Studio</b></span></div>
+        <div className="auth-message"><span className="eyebrow">YOUR STORY STARTS HERE</span><h1>Every great story deserves a place to <i>grow.</i></h1><p>Your books, lyrics, ideas and next big chapters, all in one creative home.</p></div>
+        <div className="auth-foot">A little space for the words only you can write.</div>
+      </section>
+      <section className="auth-panel"><form className="auth-form" onSubmit={authenticate}>
+        <span className="eyebrow">{authMode === "signin" ? "WELCOME BACK" : "MAKE ROOM FOR YOUR IDEAS"}</span>
+        <h2>{authMode === "signin" ? "Sign in to your studio" : "Create your author account"}</h2>
+        <p className="muted">Your creative workspace is waiting.</p>
+        <label>Email address<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required placeholder="you@example.com"/></label>
+        <label>Password<input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} placeholder="At least 6 characters"/></label>
+        {error && <p className="error">{error}</p>}
+        <button className="primary-button full" disabled={busy}>{busy ? "Please wait…" : authMode === "signin" ? "Sign in" : "Create account"} <ChevronRight size={17}/></button>
+        <p className="switch-auth">{authMode === "signin" ? "New to BookBae?" : "Already have an account?"} <button type="button" onClick={() => {setAuthMode(authMode === "signin" ? "signup" : "signin");setError("");}}>{authMode === "signin" ? "Create an account" : "Sign in"}</button></p>
+      </form></section>
+    </main>
+  );
+
+  function heading() {
+    const names: Record<string,string> = { home:"Your creative overview", books:"My Bookshelf", editor:"The Writing Desk", templates:"Choose your starting point", knowledge:"Knowledge Bank", characters:"Characters & Worlds", research:"Research Vault", planner:"Writing Planner", goals:"Goals & Progress", publishing:"Publishing Hub", library:"Published Library" };
+    return names[section] ?? "Your studio";
+  }
+
+  return (
+    <main className="app-shell">
+      <aside className={`sidebar ${mobileNav ? "sidebar-open" : ""}`}>
+        <div className="brand sidebar-brand"><span className="brand-mark"><Feather size={21}/></span><span>BookBae <b>Studio</b></span><button className="mobile-close" onClick={() => setMobileNav(false)}><X size={18}/></button></div>
+        <button className="new-project" onClick={() => setShowNewBook(true)}><Plus size={17}/> New project</button>
+        <nav>{navGroups.map((group) => <div className="nav-group" key={group.label}><p>{group.label}</p>{group.items.map((item) => <button key={item.id} className={section === item.id ? "nav-item active" : "nav-item"} onClick={() => {setSection(item.id);setMobileNav(false);}}><item.icon size={17}/>{item.label}</button>)}</div>)}</nav>
+        <div className="sidebar-bottom"><div className="profile-mini"><div className="avatar">{(user.email ?? "A").slice(0,1).toUpperCase()}</div><div><b>{user.email?.split("@")[0]}</b><span>Free author plan</span></div><button title="Sign out" onClick={signOut}><LogOut size={16}/></button></div><button className="nav-item settings-link" onClick={() => setSection("settings")}><Settings size={17}/> Settings</button></div>
+      </aside>
+
+      <section className="main-area">
+        <header className="topbar"><button className="mobile-menu" onClick={() => setMobileNav(true)}><Menu/></button><div className="breadcrumb">My Studio <ChevronRight size={14}/> <b>{heading()}</b></div><div className="top-actions"><span className="saved-indicator"><span/> Workspace synced</span><button className="icon-button" title="Help"><CircleHelp size={18}/></button><div className="avatar small">{(user.email ?? "A").slice(0,1).toUpperCase()}</div></div></header>
+        <div className="content-wrap">
+          {error && <div className="notice-error">{error}<button onClick={() => setError("")}><X size={15}/></button></div>}
+          {section === "home" && <><div className="welcome-row"><div><span className="eyebrow">MONDAY MOTIVATION, EVERY DAY</span><h1>Make room for the <i>story.</i></h1><p className="muted">A clear desk, a fresh page, and your next idea.</p></div><button className="primary-button" onClick={() => setShowNewBook(true)}><Plus size={17}/> Start a new project</button></div>
+            <div className="stats-grid"><div className="stat-card"><span>Active projects</span><strong>{books.length}</strong><small>Across your bookshelf</small></div><div className="stat-card"><span>Words in your chapters</span><strong>{totalWords.toLocaleString()}</strong><small>Your writing is adding up</small></div><div className="stat-card"><span>Chapters created</span><strong>{chapters.length}</strong><small>{activeBook?.title ?? "Select a project"}</small></div><div className="stat-card accent-stat"><span>Daily writing goal</span><strong>{activeBook?.daily_word_goal?.toLocaleString() ?? "1,000"}</strong><small>Words to keep the momentum</small></div></div>
+            <div className="section-heading"><div><h2>Pick up where you left off</h2><p className="muted">Your current writing projects</p></div><button className="text-button" onClick={() => setSection("books")}>View bookshelf <ChevronRight size={15}/></button></div>
+            {books.length ? <div className="book-grid">{books.slice(0,3).map((book) => <button className="book-card" key={book.id} onClick={() => {setActiveBookId(book.id);setSection("editor");}}><div className="book-cover"><BookOpen size={30}/></div><div className="book-info"><span>{book.book_type?.replace("_"," ") ?? "BOOK PROJECT"}</span><b>{book.title}</b><small>{book.genre || "Genre not set"}</small></div><ChevronRight size={17}/></button>)}</div> : <div className="empty-state"><div className="empty-icon"><BookOpen size={25}/></div><h3>Your bookshelf is ready</h3><p>Create your first project and give that idea a home.</p><button className="primary-button" onClick={() => setShowNewBook(true)}><Plus size={16}/> Create your first book</button></div>}
+            <div className="section-heading template-heading"><div><h2>Start with a little structure</h2><p className="muted">Choose a format that fits what you're creating.</p></div><button className="text-button" onClick={() => setSection("templates")}>All templates <ChevronRight size={15}/></button></div>
+            <div className="template-strip">{templates.slice(0,4).map((t) => <button className="template-mini" key={t.name} onClick={() => {setNewType(t.type);setShowNewBook(true);}}><t.icon size={20}/><b>{t.name}</b><span>{t.detail}</span></button>)}</div>
+          </>}
+
+          {section === "books" && <><div className="page-heading"><div><span className="eyebrow">YOUR CREATIVE LIBRARY</span><h1>My Bookshelf</h1><p className="muted">Every project, in one place.</p></div><button className="primary-button" onClick={() => setShowNewBook(true)}><Plus size={17}/> New project</button></div>{books.length ? <div className="book-grid bookshelf">{books.map((book) => <button className="book-card" key={book.id} onClick={() => {setActiveBookId(book.id);setSection("editor");}}><div className="book-cover"><BookOpen size={30}/></div><div className="book-info"><span>{book.book_type?.replace("_"," ")}</span><b>{book.title}</b><small>{book.genre || "Genre not set"}</small></div><ChevronRight size={17}/></button>)}</div> : <div className="empty-state"><h3>No projects yet</h3><p>Your next book, poem or song can start here.</p><button className="primary-button" onClick={() => setShowNewBook(true)}>Create a project</button></div>}</>}
+
+          {section === "templates" && <><div className="page-heading"><div><span className="eyebrow">A GOOD PLACE TO BEGIN</span><h1>Writing templates</h1><p className="muted">A framework for the kind of work you're creating.</p></div></div><div className="template-grid">{templates.map((t) => <button className="template-card" key={t.name} onClick={() => {setNewType(t.type);setShowNewBook(true);}}><div className="template-icon"><t.icon size={23}/></div><h3>{t.name}</h3><p>{t.detail}</p><span>Use template <ChevronRight size={15}/></span></button>)}</div></>}
+
+          {section === "editor" && <><div className="page-heading editor-heading"><div><span className="eyebrow">THE WRITING DESK</span><h1>{activeBook?.title ?? "Choose a project"}</h1><p className="muted">Your words are the main event. Everything else can wait.</p></div><div className="editor-actions"><select value={activeBookId} onChange={(e) => setActiveBookId(e.target.value)}><option value="">Select a book</option>{books.map((b) => <option key={b.id} value={b.id}>{b.title}</option>)}</select><button className="secondary-button" onClick={createChapter} disabled={!activeBookId}><Plus size={16}/> New chapter</button></div></div>
+            {activeBook && <div className="editor-layout"><aside className="chapter-list"><div className="chapter-list-head"><b>MANUSCRIPT</b><span>{chapters.length} chapters</span></div>{chapters.map((c) => <button key={c.id} className={activeChapterId === c.id ? "chapter-link selected" : "chapter-link"} onClick={() => {setActiveChapterId(c.id);setChapterTitle(c.title);setChapterContent(c.content ?? "");}}><span>{String(c.position).padStart(2,"0")}</span>{c.title}</button>)}{!chapters.length && <p className="muted tiny">Your chapter list will appear here.</p>}</aside><div className="writing-canvas"><div className="writing-toolbar"><span><Save size={14}/> {saveState}</span><span>{wordCount.toLocaleString()} words</span></div>{activeChapterId ? <><input className="chapter-title" value={chapterTitle} onChange={(e) => {setChapterTitle(e.target.value);setSaveState("Unsaved changes");}} placeholder="Chapter title"/><textarea className="manuscript" value={chapterContent} onChange={(e) => {setChapterContent(e.target.value);setSaveState("Unsaved changes");}} placeholder="Start writing here…&#10;&#10;Let the first draft be a place to explore. You can shape it later."/><div className="writing-footer"><span>Autosave is available when you press Save.</span><button className="primary-button" onClick={saveChapter}><Save size={16}/> Save chapter</button></div></> : <div className="empty-editor"><PenLine size={27}/><h3>Open a chapter or create a new one</h3><p>Your manuscript will live here.</p><button className="primary-button" onClick={createChapter}><Plus size={16}/> Add first chapter</button></div>}</div></div>}
+            {!activeBook && <div className="empty-state"><h3>Choose a book to begin</h3><button className="primary-button" onClick={() => setShowNewBook(true)}>Create a project</button></div>}</>}
+
+          {section === "knowledge" && <><div className="page-heading"><div><span className="eyebrow">IDEAS WORTH KEEPING</span><h1>Knowledge Bank</h1><p className="muted">Notes, outlines, character details and discoveries tied to your project.</p></div></div><div className="hub-layout"><form className="hub-form" onSubmit={addKnowledge}><label>Save to project<select value={activeBookId} onChange={(e) => setActiveBookId(e.target.value)}><option value="">Choose a project</option>{books.map((b) => <option key={b.id} value={b.id}>{b.title}</option>)}</select></label><label>Entry type<select value={entryKind} onChange={(e) => setEntryKind(e.target.value)}>{["note","outline","character","worldbuilding","research","timeline","memory","thesis","exercise"].map((k) => <option key={k}>{k}</option>)}</select></label><label>Title<input value={entryTitle} onChange={(e) => setEntryTitle(e.target.value)} placeholder="Give this note a name"/></label><label>Details<textarea value={entryContent} onChange={(e) => setEntryContent(e.target.value)} placeholder="Capture the detail before it disappears…"/></label><button className="primary-button" disabled={!activeBookId || !entryTitle.trim()}><Plus size={16}/> Save to bank</button></form><div className="entry-list">{entries.length ? entries.map((entry) => <article className="entry-card" key={entry.id}><span>{entry.kind}</span><h3>{entry.title}</h3><p>{entry.content}</p></article>) : <div className="empty-state compact"><Lightbulb size={25}/><h3>Your idea bank is open</h3><p>Choose a project and save your first note.</p></div>}</div></div></>}
+
+          {["characters","research","planner","goals","publishing","library","settings"].includes(section) && <div className="coming-soon"><div className="coming-icon"><WandSparkles size={27}/></div><span className="eyebrow">PART OF YOUR AUTHOR COMMAND CENTER</span><h1>{heading()}</h1><p>This hub is mapped into the BookBae workspace. We're building it in connected pieces so your projects, notes and publishing progress stay together.</p><div className="coming-checks"><span><CheckCircle2 size={16}/> Connected to your studio navigation</span><span><CheckCircle2 size={16}/> Your existing writing stays in Supabase</span></div><button className="secondary-button" onClick={() => setSection("home")}>Back to overview</button></div>}
+        </div>
+      </section>
+
+      {showNewBook && <div className="modal-backdrop" onMouseDown={(e) => {if(e.target === e.currentTarget) setShowNewBook(false);}}><form className="modal-card" onSubmit={createBook}><button type="button" className="modal-close" onClick={() => setShowNewBook(false)}><X size={18}/></button><span className="eyebrow">NEW CREATIVE PROJECT</span><h2>Give your idea a home.</h2><p className="muted">Start with the basics. You can fill in the details as your project grows.</p><label>Project title<input autoFocus value={newTitle} onChange={(e) => setNewTitle(e.target.value)} required placeholder="Untitled masterpiece"/></label><label>Project type<select value={newType} onChange={(e) => setNewType(e.target.value)}>{templates.map((t) => <option key={t.type} value={t.type}>{t.name}</option>)}</select></label><label>Genre or category<input value={newGenre} onChange={(e) => setNewGenre(e.target.value)} placeholder="e.g. Contemporary fiction"/></label><label>What's it about?<textarea value={newPremise} onChange={(e) => setNewPremise(e.target.value)} placeholder="A few words about your idea…"/></label><button className="primary-button full" disabled={busy}>{busy ? "Creating…" : "Create project"} <ChevronRight size={16}/></button></form></div>}
+    </main>
+  );
+}
