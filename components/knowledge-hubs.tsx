@@ -1,0 +1,163 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { BookOpen, Globe2, Lightbulb, Plus, Search, Trash2, Pencil, X, Save } from "lucide-react";
+import { getSupabase } from "@/lib/supabase";
+
+type BookOption = { id: string; title: string };
+type Entry = { id: string; book_id: string; kind: string; title: string; content: string; tags: string[]; updated_at?: string };
+
+type Props = {
+  section: "knowledge" | "characters" | "research";
+  userId: string;
+  books: BookOption[];
+  activeBookId: string;
+  onBookChange: (id: string) => void;
+};
+
+const views = {
+  knowledge: {
+    title: "Knowledge Bank",
+    eyebrow: "IDEAS WORTH KEEPING",
+    description: "A home for notes, outlines, character details and discoveries tied to each project.",
+    kinds: ["note", "outline", "character", "worldbuilding", "research", "timeline", "memory", "thesis", "exercise", "illustration"],
+  },
+  characters: {
+    title: "Characters & Worlds",
+    eyebrow: "BUILD A WORLD THAT FEELS ALIVE",
+    description: "Keep character profiles, relationships, places, lore and timelines together.",
+    kinds: ["character", "worldbuilding", "timeline"],
+  },
+  research: {
+    title: "Research Vault",
+    eyebrow: "KEEP THE RECEIPTS WITH THE STORY",
+    description: "Collect source notes, useful facts, thesis ideas and research leads for your project.",
+    kinds: ["research", "thesis", "note"],
+  },
+} as const;
+
+const labels: Record<string, string> = {
+  note: "General note", outline: "Outline", character: "Character", worldbuilding: "Worldbuilding",
+  research: "Research", timeline: "Timeline", memory: "Memory", thesis: "Thesis",
+  exercise: "Exercise", illustration: "Illustration",
+};
+
+export default function KnowledgeHubs({ section, userId, books, activeBookId, onBookChange }: Props) {
+  const config = views[section];
+  const [entries, setEntries] = useState<Entry[]>([]);
+  const [kind, setKind] = useState<string>(section === "characters" ? "character" : section === "research" ? "research" : "note");
+  const [title, setTitle] = useState("");
+  const [content, setContent] = useState("");
+  const [tagsText, setTagsText] = useState("");
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [filter, setFilter] = useState("all");
+  const [search, setSearch] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    if (!activeBookId) { setEntries([]); return; }
+    let live = true;
+    getSupabase().from("knowledge_entries").select("*").eq("book_id", activeBookId).eq("user_id", userId).order("updated_at", { ascending: false })
+      .then(({ data, error: loadError }) => {
+        if (!live) return;
+        if (loadError) setError(loadError.message);
+        else setEntries(data ?? []);
+      });
+    return () => { live = false; };
+  }, [activeBookId, userId]);
+
+  const visibleEntries = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return entries.filter((entry) => config.kinds.includes(entry.kind as (typeof config.kinds)[number]))
+      .filter((entry) => filter === "all" || entry.kind === filter)
+      .filter((entry) => !q || entry.title.toLowerCase().includes(q) || entry.content.toLowerCase().includes(q) || (entry.tags ?? []).some((tag) => tag.toLowerCase().includes(q)));
+  }, [entries, config.kinds, filter, search]);
+
+  function resetForm() {
+    setTitle(""); setContent(""); setTagsText(""); setEditingId(null);
+    setKind(section === "characters" ? "character" : section === "research" ? "research" : "note");
+  }
+
+  function startEdit(entry: Entry) {
+    setEditingId(entry.id); setTitle(entry.title); setContent(entry.content);
+    setTagsText((entry.tags ?? []).join(", ")); setKind(entry.kind);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  async function saveEntry(event: React.FormEvent) {
+    event.preventDefault();
+    if (!activeBookId || !title.trim()) return;
+    setBusy(true); setError(""); setMessage("");
+    const payload = {
+      user_id: userId, book_id: activeBookId, kind, title: title.trim(), content: content.trim(),
+      tags: tagsText.split(",").map((tag) => tag.trim()).filter(Boolean),
+      updated_at: new Date().toISOString(),
+    };
+    const result = editingId
+      ? await getSupabase().from("knowledge_entries").update(payload).eq("id", editingId).eq("user_id", userId).select().single()
+      : await getSupabase().from("knowledge_entries").insert(payload).select().single();
+    setBusy(false);
+    if (result.error) { setError(result.error.message); return; }
+    setEntries((old) => editingId ? old.map((entry) => entry.id === editingId ? result.data : entry) : [result.data, ...old]);
+    resetForm(); setMessage(editingId ? "Entry updated." : "Saved to your vault.");
+  }
+
+  async function deleteEntry(id: string) {
+    if (!window.confirm("Delete this entry from this project?")) return;
+    const { error: deleteError } = await getSupabase().from("knowledge_entries").delete().eq("id", id).eq("user_id", userId);
+    if (deleteError) setError(deleteError.message);
+    else { setEntries((old) => old.filter((entry) => entry.id !== id)); if (editingId === id) resetForm(); setMessage("Entry deleted."); }
+  }
+
+  return (
+    <div className="author-hub knowledge-hub">
+      <div className="page-heading">
+        <div><span className="eyebrow">{config.eyebrow}</span><h1>{config.title}</h1><p className="muted">{config.description}</p></div>
+        <label className="hub-book-picker">Project
+          <select value={activeBookId} onChange={(event) => onBookChange(event.target.value)}>
+            <option value="">Choose a project</option>
+            {books.map((book) => <option key={book.id} value={book.id}>{book.title}</option>)}
+          </select>
+        </label>
+      </div>
+
+      {!activeBookId ? <div className="empty-state"><BookOpen size={27}/><h3>Choose a project first</h3><p>Each vault is organized by project, so your notes stay with the right manuscript.</p></div> : (
+        <>
+          <div className="knowledge-layout">
+            <form className="hub-form knowledge-editor" onSubmit={saveEntry}>
+              <h2>{editingId ? <Pencil size={18}/> : <Plus size={18}/>} {editingId ? "Edit entry" : section === "characters" ? "Add to your story world" : section === "research" ? "Save a research note" : "Capture an idea"}</h2>
+              <label>Entry type<select value={kind} onChange={(event) => setKind(event.target.value)}>{config.kinds.map((value) => <option key={value} value={value}>{labels[value] ?? value}</option>)}</select></label>
+              <label>Title<input value={title} onChange={(event) => setTitle(event.target.value)} required placeholder={section === "characters" ? "Character name or place" : section === "research" ? "Research topic or source" : "Give this entry a name"}/></label>
+              <label>Details<textarea value={content} onChange={(event) => setContent(event.target.value)} placeholder={section === "characters" ? "Appearance, personality, history, relationships, rules of the world…" : section === "research" ? "Key facts, source details, questions to verify, useful links…" : "Write down the detail while it is fresh…"}/></label>
+              <label>Tags <span className="muted">(comma separated)</span><input value={tagsText} onChange={(event) => setTagsText(event.target.value)} placeholder="family, setting, source, chapter 2"/></label>
+              <div className="knowledge-form-actions"><button className="primary-button" disabled={busy || !title.trim()}>{busy ? "Saving…" : <><Save size={15}/> {editingId ? "Update entry" : "Save entry"}</>}</button>{editingId && <button type="button" className="secondary-button" onClick={resetForm}><X size={15}/> Cancel</button>}</div>
+              {error && <p className="error hub-feedback">{error}</p>}{message && <p className="hub-success">{message}</p>}
+            </form>
+
+            <section className="knowledge-results">
+              <div className="knowledge-tools">
+                <div className="knowledge-search"><Search size={16}/><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search titles, notes and tags"/></div>
+                <select value={filter} onChange={(event) => setFilter(event.target.value)} aria-label="Filter entries">
+                  <option value="all">All types</option>{config.kinds.map((value) => <option key={value} value={value}>{labels[value] ?? value}</option>)}
+                </select>
+              </div>
+              <div className="knowledge-count"><span>{visibleEntries.length} {visibleEntries.length === 1 ? "entry" : "entries"}</span><span>{section === "characters" ? <UsersIcon/> : section === "research" ? <Globe2 size={14}/> : <Lightbulb size={14}/>} {books.find((book) => book.id === activeBookId)?.title}</span></div>
+              {visibleEntries.length ? visibleEntries.map((entry) => (
+                <article className="knowledge-entry" key={entry.id}>
+                  <div className="knowledge-entry-top"><span className="knowledge-kind">{labels[entry.kind] ?? entry.kind}</span><div><button type="button" onClick={() => startEdit(entry)} aria-label="Edit entry"><Pencil size={15}/></button><button type="button" onClick={() => deleteEntry(entry.id)} aria-label="Delete entry"><Trash2 size={15}/></button></div></div>
+                  <h3>{entry.title}</h3><p>{entry.content || "No details added yet."}</p>
+                  {!!entry.tags?.length && <div className="knowledge-tags">{entry.tags.map((tag) => <span key={tag}>{tag}</span>)}</div>}
+                  <small>Updated {entry.updated_at ? new Date(entry.updated_at).toLocaleDateString() : "recently"}</small>
+                </article>
+              )) : <div className="empty-state compact"><Lightbulb size={25}/><h3>{search || filter !== "all" ? "No matching entries" : "Your vault is ready"}</h3><p>{search || filter !== "all" ? "Try another search or filter." : "Save your first entry using the form."}</p></div>}
+            </section>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function UsersIcon() { return <BookOpen size={14}/>; }
