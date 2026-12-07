@@ -44,6 +44,7 @@ const labels: Record<string, string> = {
 
 export default function KnowledgeHubs({ section, userId, books, activeBookId, onBookChange }: Props) {
   const config = views[section];
+  const allowedKinds: readonly string[] = config.kinds;
   const [entries, setEntries] = useState<Entry[]>([]);
   const [kind, setKind] = useState<string>(section === "characters" ? "character" : section === "research" ? "research" : "note");
   const [title, setTitle] = useState("");
@@ -70,7 +71,7 @@ export default function KnowledgeHubs({ section, userId, books, activeBookId, on
 
   const visibleEntries = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return entries.filter((entry) => config.kinds.includes(entry.kind as (typeof config.kinds)[number]))
+    return entries.filter((entry) => allowedKinds.includes(entry.kind))
       .filter((entry) => filter === "all" || entry.kind === filter)
       .filter((entry) => !q || entry.title.toLowerCase().includes(q) || entry.content.toLowerCase().includes(q) || (entry.tags ?? []).some((tag) => tag.toLowerCase().includes(q)));
   }, [entries, config.kinds, filter, search]);
