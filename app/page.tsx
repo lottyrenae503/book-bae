@@ -8,6 +8,7 @@ import {
   FolderOpen, CircleHelp, CheckCircle2
 } from "lucide-react";
 import { getSupabase } from "@/lib/supabase";
+import AuthorHubs from "@/components/author-hubs";
 
 type Book = {
   id: string; title: string; genre: string; premise: string;
@@ -252,7 +253,8 @@ export default function Home() {
 
           {section === "knowledge" && <><div className="page-heading"><div><span className="eyebrow">IDEAS WORTH KEEPING</span><h1>Knowledge Bank</h1><p className="muted">Notes, outlines, character details and discoveries tied to your project.</p></div></div><div className="hub-layout"><form className="hub-form" onSubmit={addKnowledge}><label>Save to project<select value={activeBookId} onChange={(e) => setActiveBookId(e.target.value)}><option value="">Choose a project</option>{books.map((b) => <option key={b.id} value={b.id}>{b.title}</option>)}</select></label><label>Entry type<select value={entryKind} onChange={(e) => setEntryKind(e.target.value)}>{["note","outline","character","worldbuilding","research","timeline","memory","thesis","exercise"].map((k) => <option key={k}>{k}</option>)}</select></label><label>Title<input value={entryTitle} onChange={(e) => setEntryTitle(e.target.value)} placeholder="Give this note a name"/></label><label>Details<textarea value={entryContent} onChange={(e) => setEntryContent(e.target.value)} placeholder="Capture the detail before it disappears…"/></label><button className="primary-button" disabled={!activeBookId || !entryTitle.trim()}><Plus size={16}/> Save to bank</button></form><div className="entry-list">{entries.length ? entries.map((entry) => <article className="entry-card" key={entry.id}><span>{entry.kind}</span><h3>{entry.title}</h3><p>{entry.content}</p></article>) : <div className="empty-state compact"><Lightbulb size={25}/><h3>Your idea bank is open</h3><p>Choose a project and save your first note.</p></div>}</div></div></>}
 
-          {["characters","research","planner","goals","publishing","library","settings"].includes(section) && <div className="coming-soon"><div className="coming-icon"><WandSparkles size={27}/></div><span className="eyebrow">PART OF YOUR AUTHOR COMMAND CENTER</span><h1>{heading()}</h1><p>This hub is mapped into the BookBae workspace. We're building it in connected pieces so your projects, notes and publishing progress stay together.</p><div className="coming-checks"><span><CheckCircle2 size={16}/> Connected to your studio navigation</span><span><CheckCircle2 size={16}/> Your existing writing stays in Supabase</span></div><button className="secondary-button" onClick={() => setSection("home")}>Back to overview</button></div>}
+          {(section === "planner" || section === "goals") && <AuthorHubs section={section} userId={user.id} books={books} activeBookId={activeBookId} onBookChange={setActiveBookId} />}
+          {["characters","research","publishing","library","settings"].includes(section) && <div className="coming-soon"><div className="coming-icon"><WandSparkles size={27}/></div><span className="eyebrow">PART OF YOUR AUTHOR COMMAND CENTER</span><h1>{heading()}</h1><p>This hub is mapped into the BookBae workspace. We're building it in connected pieces so your projects, notes and publishing progress stay together.</p><div className="coming-checks"><span><CheckCircle2 size={16}/> Connected to your studio navigation</span><span><CheckCircle2 size={16}/> Your existing writing stays in Supabase</span></div><button className="secondary-button" onClick={() => setSection("home")}>Back to overview</button></div>}
         </div>
       </section>
 
