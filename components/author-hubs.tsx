@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { CalendarDays, CheckCircle2, Clock3, Plus, Target, Trash2 } from "lucide-react";
 import { getSupabase } from "@/lib/supabase";
 
@@ -64,7 +64,7 @@ export default function AuthorHubs({ section, userId, books, activeBookId, onBoo
   const progress = Math.min(100, Math.round((todayWords / Math.max(1, dailyGoal)) * 100));
   const recentSessions = useMemo(() => sessions.slice(0, 7), [sessions]);
 
-  async function loadHubData(bookId: string) {
+  const loadHubData = useCallback(async (bookId: string) => {
     setError("");
     const supabase = getSupabase();
     if (section === "planner") {
@@ -81,12 +81,12 @@ export default function AuthorHubs({ section, userId, books, activeBookId, onBoo
       if (result.error) setError(result.error.message);
       else setSessions(result.data ?? []);
     }
-  }
+  }, [section]);
 
   useEffect(() => {
     if (activeBookId) loadHubData(activeBookId);
     else { setMilestones([]); setBlocks([]); setSessions([]); }
-  }, [activeBookId, section]);
+  }, [activeBookId, loadHubData]);
 
   async function addMilestone(event: React.FormEvent) {
     event.preventDefault();
