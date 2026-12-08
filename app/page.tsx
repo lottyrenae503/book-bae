@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   BookOpen, Feather, LayoutDashboard, Library, Lightbulb, PenLine, Search,
   Settings, Sparkles, Target, CalendarDays, FileText, Music2, Users, Plus,
   ChevronRight, Clock3, LogOut, Menu, X, Save, BookMarked, WandSparkles,
-  FolderOpen, CircleHelp, CheckCircle2, ImagePlus
+  FolderOpen, CircleHelp, CheckCircle2, ImagePlus, Mic, MicOff
 } from "lucide-react";
 import { getSupabase } from "@/lib/supabase";
 import KnowledgeHubs from "@/components/knowledge-hubs";
@@ -13,6 +13,13 @@ import PlannerGoals from "@/components/planner-goals";
 import PublishingHub from "@/components/publishing-hub";
 import MediaVisualsHub from "@/components/media-visuals-hub";
 
+type SpeechRecognitionLike = {
+  lang: string; continuous: boolean; interimResults: boolean;
+  onresult: ((event: any) => void) | null;
+  onerror: ((event: any) => void) | null;
+  onend: (() => void) | null;
+  start: () => void; stop: () => void;
+};
 type Book = {
   id: string; title: string; genre: string; premise: string;
   target_word_count: number; daily_word_goal: number; author_name: string;
@@ -73,6 +80,9 @@ export default function Home() {
   const [chapterTitle, setChapterTitle] = useState("");
   const [chapterContent, setChapterContent] = useState("");
   const [saveState, setSaveState] = useState("All changes saved");
+  const [isListening, setIsListening] = useState(false);
+  const [speechNotice, setSpeechNotice] = useState("");
+  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const [showNewBook, setShowNewBook] = useState(false);
   const [newTitle, setNewTitle] = useState("");
   const [newType, setNewType] = useState("fiction");
@@ -175,6 +185,26 @@ export default function Home() {
     setChapters((old) => [...old, data]); setActiveChapterId(data.id); setChapterTitle(data.title); setChapterContent(""); setSection("editor");
   }
 
+  function toggleDictation() {
+    if (isListening) { recognitionRef.current?.stop(); return; }
+    const speechWindow = window as unknown as { SpeechRecognition?: new () => SpeechRecognitionLike; webkitSpeechRecognition?: new () => SpeechRecognitionLike; };
+    const SpeechRecognitionConstructor = speechWindow.SpeechRecognition ?? speechWindow.webkitSpeechRecognition;
+    if (!SpeechRecognitionConstructor) { setSpeechNotice("Voice typing is not supported in this browser. Try a current version of Chrome or Edge."); return; }
+    setSpeechNotice("Listening. Speak clearly and your words will appear in the manuscript.");
+    const recognition = new SpeechRecognitionConstructor();
+    recognition.lang = "en-US"; recognition.continuous = true; recognition.interimResults = false;
+    recognition.onresult = (event: any) => {
+      const spoken = Array.from(event.results as ArrayLike<any>).slice(event.resultIndex).map((result: any) => result[0]?.transcript ?? "").join(" ");
+      if (spoken.trim()) { setChapterContent((current) => current + (current && !current.endsWith(" ") ? " " : "") + spoken.trim()); setSaveState("Unsaved changes"); }
+    };
+    recognition.onerror = (event: any) => { setSpeechNotice(event.error === "not-allowed" ? "Microphone access is blocked. Allow microphone access in your browser settings." : "Voice typing stopped. You can start it again whenever you are ready."); setIsListening(false); };
+    recognition.onend = () => { setIsListening(false); setSpeechNotice("Voice typing is off. Remember to save your chapter."); };
+    recognitionRef.current = recognition;
+    try { recognition.start(); setIsListening(true); } catch { setSpeechNotice("The microphone could not start. Check browser permissions and try again."); setIsListening(false); }
+  }
+
+  useEffect(() => () => { recognitionRef.current?.stop(); }, []);
+
   async function saveChapter() {
     if (!activeChapterId) return;
     setSaveState("Saving…");
@@ -252,7 +282,7 @@ export default function Home() {
           {section === "templates" && <><div className="page-heading"><div><span className="eyebrow">A GOOD PLACE TO BEGIN</span><h1>Writing templates</h1><p className="muted">A framework for the kind of work you're creating.</p></div></div><div className="template-grid">{templates.map((t) => <button className="template-card" key={t.name} onClick={() => {setNewType(t.type);setShowNewBook(true);}}><div className="template-icon"><t.icon size={23}/></div><h3>{t.name}</h3><p>{t.detail}</p><span>Use template <ChevronRight size={15}/></span></button>)}</div></>}
 
           {section === "editor" && <><div className="page-heading editor-heading"><div><span className="eyebrow">THE WRITING DESK</span><h1>{activeBook?.title ?? "Choose a project"}</h1><p className="muted">Your words are the main event. Everything else can wait.</p></div><div className="editor-actions"><select value={activeBookId} onChange={(e) => setActiveBookId(e.target.value)}><option value="">Select a book</option>{books.map((b) => <option key={b.id} value={b.id}>{b.title}</option>)}</select><button className="secondary-button" onClick={createChapter} disabled={!activeBookId}><Plus size={16}/> New chapter</button></div></div>
-            {activeBook && <div className="editor-layout"><aside className="chapter-list"><div className="chapter-list-head"><b>MANUSCRIPT</b><span>{chapters.length} chapters</span></div>{chapters.map((c) => <button key={c.id} className={activeChapterId === c.id ? "chapter-link selected" : "chapter-link"} onClick={() => {setActiveChapterId(c.id);setChapterTitle(c.title);setChapterContent(c.content ?? "");}}><span>{String(c.position).padStart(2,"0")}</span>{c.title}</button>)}{!chapters.length && <p className="muted tiny">Your chapter list will appear here.</p>}</aside><div className="writing-canvas"><div className="writing-toolbar"><span><Save size={14}/> {saveState}</span><span>{wordCount.toLocaleString()} words</span></div>{activeChapterId ? <><input className="chapter-title" value={chapterTitle} onChange={(e) => {setChapterTitle(e.target.value);setSaveState("Unsaved changes");}} placeholder="Chapter title"/><textarea className="manuscript" value={chapterContent} onChange={(e) => {setChapterContent(e.target.value);setSaveState("Unsaved changes");}} placeholder="Start writing here…&#10;&#10;Let the first draft be a place to explore. You can shape it later."/><div className="writing-footer"><span>Autosave is available when you press Save.</span><button className="primary-button" onClick={saveChapter}><Save size={16}/> Save chapter</button></div></> : <div className="empty-editor"><PenLine size={27}/><h3>Open a chapter or create a new one</h3><p>Your manuscript will live here.</p><button className="primary-button" onClick={createChapter}><Plus size={16}/> Add first chapter</button></div>}</div></div>}
+            {activeBook && <div className="editor-layout"><aside className="chapter-list"><div className="chapter-list-head"><b>MANUSCRIPT</b><span>{chapters.length} chapters</span></div>{chapters.map((c) => <button key={c.id} className={activeChapterId === c.id ? "chapter-link selected" : "chapter-link"} onClick={() => {setActiveChapterId(c.id);setChapterTitle(c.title);setChapterContent(c.content ?? "");}}><span>{String(c.position).padStart(2,"0")}</span>{c.title}</button>)}{!chapters.length && <p className="muted tiny">Your chapter list will appear here.</p>}</aside><div className="writing-canvas"><div className="writing-toolbar"><span><Save size={14}/> {saveState}</span><div className="writing-toolbar-actions"><span>{wordCount.toLocaleString()} words</span><button type="button" className={"dictation-button " + (isListening ? "listening" : "")} onClick={toggleDictation} disabled={!activeChapterId} title={isListening ? "Stop voice typing" : "Start voice typing"}>{isListening ? <MicOff size={15}/> : <Mic size={15}/>} {isListening ? "Stop dictation" : "Voice to text"}</button></div></div>{activeChapterId ? <><input className="chapter-title" value={chapterTitle} onChange={(e) => {setChapterTitle(e.target.value);setSaveState("Unsaved changes");}} placeholder="Chapter title"/>{speechNotice && <p className={"speech-notice " + (isListening ? "active" : "")} role="status">{speechNotice}</p>}<textarea className="manuscript" value={chapterContent} onChange={(e) => {setChapterContent(e.target.value);setSaveState("Unsaved changes");}} placeholder="Start writing here…&#10;&#10;Let the first draft be a place to explore. You can shape it later."/><div className="writing-footer"><span>Autosave is available when you press Save.</span><button className="primary-button" onClick={saveChapter}><Save size={16}/> Save chapter</button></div></> : <div className="empty-editor"><PenLine size={27}/><h3>Open a chapter or create a new one</h3><p>Your manuscript will live here.</p><button className="primary-button" onClick={createChapter}><Plus size={16}/> Add first chapter</button></div>}</div></div>}
             {!activeBook && <div className="empty-state"><h3>Choose a book to begin</h3><button className="primary-button" onClick={() => setShowNewBook(true)}>Create a project</button></div>}</>}
 
           {["knowledge","characters","research"].includes(section) && <KnowledgeHubs section={section as "knowledge" | "characters" | "research"} userId={user.id} books={books} activeBookId={activeBookId} onBookChange={setActiveBookId} />}
