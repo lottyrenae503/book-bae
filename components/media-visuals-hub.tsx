@@ -42,8 +42,7 @@ export default function MediaVisualsHub({ userId, books }: Props) {
     if (loadError) { setError(loadError.message); return; }
     const rows = (data ?? []) as Asset[];
     setAssets(rows);
-    const imageRows = rows.filter((row) => row.asset_type !== "document");
-    const urls = await Promise.all(imageRows.map(async (row) => {
+    const urls = await Promise.all(rows.map(async (row) => {
       const { data: signed } = await getSupabase().storage.from("writer-media").createSignedUrl(row.storage_path, 3600);
       return [row.id, signed?.signedUrl ?? ""] as const;
     }));
@@ -74,10 +73,8 @@ export default function MediaVisualsHub({ userId, books }: Props) {
         setError(insertError.message); continue;
       }
       setAssets((old) => [data as Asset, ...old]);
-      if (isImage) {
-        const { data: signed } = await getSupabase().storage.from("writer-media").createSignedUrl(path, 3600);
-        if (signed?.signedUrl) setPreviewUrls((old) => ({ ...old, [data.id]: signed.signedUrl }));
-      }
+      const { data: signed } = await getSupabase().storage.from("writer-media").createSignedUrl(path, 3600);
+      if (signed?.signedUrl) setPreviewUrls((old) => ({ ...old, [data.id]: signed.signedUrl }));
     }
     setBusy(false); setMessage("Your files are saved in your private Media Library.");
   }
@@ -175,7 +172,7 @@ export default function MediaVisualsHub({ userId, books }: Props) {
           </div>
           <div className="media-library-heading"><div><h2>Your library</h2><p className="muted">{assets.length} saved {assets.length === 1 ? "item" : "items"}</p></div></div>
           {assets.length ? <div className="media-grid">{assets.map((asset) => <article className="media-card" key={asset.id}>
-            <div className="media-thumb">{previewUrls[asset.id] ? <img src={previewUrls[asset.id]} alt={asset.file_name}/> : asset.asset_type === "document" ? <FileText size={34}/> : <ImagePlus size={34}/>}</div>
+            <div className="media-thumb">{asset.asset_type !== "document" && previewUrls[asset.id] ? <img src={previewUrls[asset.id]} alt={asset.file_name}/> : asset.asset_type === "document" ? <FileText size={34}/> : <ImagePlus size={34}/>}</div>
             <div className="media-card-info"><b title={asset.file_name}>{asset.file_name}</b><span>{asset.asset_type} · {(asset.file_size / 1024).toFixed(0)} KB</span><small>{books.find((book) => book.id === asset.book_id)?.title ?? "General library"}</small></div>
             <div className="media-card-actions">{previewUrls[asset.id] && <a href={previewUrls[asset.id]} target="_blank" rel="noreferrer" aria-label="Open file"><Download size={15}/></a>}<button onClick={() => void deleteAsset(asset)} aria-label="Delete file"><Trash2 size={15}/></button></div>
           </article>)}</div> : <div className="empty-state compact"><Images size={27}/><h3>Your media library is ready</h3><p>Upload images and writing files, or create a cover concept in Visual Studio.</p></div>}
