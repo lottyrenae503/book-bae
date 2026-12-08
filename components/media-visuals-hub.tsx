@@ -107,14 +107,30 @@ export default function MediaVisualsHub({ userId, books }: Props) {
 
   async function saveVisual() {
     setBusy(true); setError(""); setMessage("");
-    const blob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
-    const fileName = `${safeName(title)}-cover.svg`;
+    const svgUrl = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml;charset=utf-8" }));
+    const blob = await new Promise<Blob>((resolve, reject) => {
+      const image = new Image();
+      image.onload = () => {
+        const canvas = document.createElement("canvas");
+        canvas.width = 1200; canvas.height = 1800;
+        const context = canvas.getContext("2d");
+        if (!context) { URL.revokeObjectURL(svgUrl); reject(new Error("Your browser could not prepare this visual.")); return; }
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        canvas.toBlob((result) => {
+          URL.revokeObjectURL(svgUrl);
+          if (result) resolve(result); else reject(new Error("Could not export this cover as an image."));
+        }, "image/png");
+      };
+      image.onerror = () => { URL.revokeObjectURL(svgUrl); reject(new Error("Could not render this cover design.")); };
+      image.src = svgUrl;
+    }).catch((reason) => { setBusy(false); setError(reason instanceof Error ? reason.message : "Visual export failed."); throw reason; });
+    const fileName = `${safeName(title)}-cover.png`;
     const path = `${userId}/${crypto.randomUUID()}-${fileName}`;
     const { error: uploadError } = await getSupabase().storage.from("writer-media").upload(path, blob, { contentType: "image/svg+xml" });
     if (uploadError) { setBusy(false); setError(uploadError.message); return; }
     const { data, error: insertError } = await getSupabase().from("media_assets").insert({
       user_id: userId, book_id: projectId || null, storage_path: path, file_name: fileName,
-      mime_type: "image/svg+xml", file_size: blob.size, asset_type: "visual",
+      mime_type: "image/png", file_size: blob.size, asset_type: "visual",
     }).select().single();
     if (insertError) {
       await getSupabase().storage.from("writer-media").remove([path]);
