@@ -120,3 +120,45 @@
 .file-chips span{display:inline-flex;align-items:center;gap:4px;background:var(--lavender-soft);color:var(--purple-dark);padding:5px 7px;border-radius:20px;font-size:9px}
 @media(max-width:900px){.publish-columns{grid-template-columns:1fr}.published-grid{grid-template-columns:1fr}}
 @media(max-width:720px){.publish-heading{align-items:stretch}.publish-heading .hub-book-picker{width:100%}.reward-banner{padding:16px}.reward-cards{grid-template-columns:1fr}.publish-stat{align-self:flex-start;text-align:left}.published-card{padding:14px}}
+
+
+/* Media Library and Visual Studio */
+.media-tabs{display:flex;gap:8px;border-bottom:1px solid var(--line);margin:5px 0 20px}
+.media-tabs button{display:inline-flex;align-items:center;gap:8px;border:0;border-bottom:2px solid transparent;background:none;padding:12px 14px;color:var(--muted);font-size:11px;font-weight:700}
+.media-tabs button.active{color:var(--purple-dark);border-bottom-color:var(--purple)}
+.media-upload-panel{display:flex;align-items:center;gap:16px;padding:20px;background:#fff;border:1px dashed #cfc2dc;border-radius:14px;margin-bottom:22px}
+.media-upload-icon{width:48px;height:48px;display:grid;place-items:center;border-radius:13px;background:var(--lavender-soft);color:var(--purple);flex-shrink:0}
+.media-upload-panel>div:nth-child(2){flex:1;min-width:0}
+.media-upload-panel h2,.media-library-heading h2{font:600 20px 'Playfair Display',serif;margin:0 0 5px}
+.media-upload-panel p,.media-library-heading p{font-size:11px;line-height:1.6;color:var(--muted);margin:0 0 4px}
+.media-upload-panel small{font-size:10px;color:var(--muted)}
+.upload-button{position:relative;overflow:hidden;white-space:nowrap;flex-shrink:0}
+.upload-button input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.media-library-heading{display:flex;justify-content:space-between;align-items:center;margin:22px 0 12px}
+.media-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.media-card{position:relative;display:flex;flex-direction:column;min-width:0;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.media-thumb{height:150px;background:#f4f0f7;color:#9887a8;display:grid;place-items:center;overflow:hidden}
+.media-thumb img{width:100%;height:100%;object-fit:cover}
+.media-card-info{display:grid;gap:5px;padding:11px 12px 5px;min-width:0}
+.media-card-info b{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.media-card-info span,.media-card-info small{font-size:9px;color:var(--muted)}
+.media-card-actions{display:flex;justify-content:flex-end;gap:8px;padding:4px 10px 10px}
+.media-card-actions a,.media-card-actions button{border:0;background:none;color:var(--muted);padding:5px;display:grid;place-items:center}
+.visual-studio-layout{display:grid;grid-template-columns:minmax(270px,.85fr) minmax(300px,1.15fr);gap:24px;align-items:start}
+.visual-controls{display:grid;gap:13px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px}
+.visual-controls h2{font:600 22px 'Playfair Display',serif;margin:0}
+.visual-controls>p{font-size:11px;line-height:1.65;margin:0 0 4px}
+.visual-controls label{display:grid;gap:6px;font-size:11px;font-weight:700;color:#686273}
+.visual-controls input,.visual-controls select{width:100%;border:1px solid var(--line);border-radius:8px;padding:10px 11px;background:#fff;color:var(--ink);font-size:12px}
+.visual-controls .color-input{height:42px;padding:4px}
+.visual-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.visual-controls>small{font-size:9px;line-height:1.6}
+.visual-preview-area{display:grid;justify-items:center;gap:12px;padding:20px;background:#f2eff5;border:1px solid var(--line);border-radius:14px}
+.visual-preview-label{display:flex;align-items:center;gap:7px;font-size:9px;letter-spacing:1px;font-weight:800;color:var(--muted)}
+.cover-preview{width:min(100%,360px);aspect-ratio:2/3;box-shadow:0 15px 40px #21142d30;overflow:hidden}
+.cover-preview svg{display:block;width:100%;height:100%}
+.spin{animation:media-spin 1s linear infinite}
+@keyframes media-spin{to{transform:rotate(360deg)}}
+@media(max-width:950px){.media-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.visual-studio-layout{grid-template-columns:1fr}}
+@media(max-width:720px){.media-upload-panel{align-items:flex-start;flex-wrap:wrap;padding:15px}.media-upload-panel>div:nth-child(2){width:calc(100% - 65px)}.upload-button{margin-left:64px}.media-grid{grid-template-columns:1fr 1fr}.media-thumb{height:120px}.visual-controls{padding:15px}}
+@media(max-width:420px){.media-grid{grid-template-columns:1fr}.media-tabs button{padding:11px 8px;font-size:10px}}
