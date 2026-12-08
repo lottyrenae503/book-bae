@@ -171,3 +171,18 @@
 .speech-notice{margin:0;padding:9px 13px;border-bottom:1px solid var(--line);background:#f8f6fb;color:var(--muted);font-size:11px;line-height:1.5}
 .speech-notice.active{background:#f4efff;color:var(--purple-dark)}
 @media(max-width:560px){.writing-toolbar-actions{gap:8px}.dictation-button{padding:7px 8px;font-size:10px}}
+
+/* Project references surfaced directly inside the manuscript editor */
+.manuscript-references{margin:0 0 18px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:#fbfaff}
+.manuscript-references-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.manuscript-references-head>div{display:grid;gap:3px}
+.manuscript-references-head b{font-size:10px;letter-spacing:.09em;color:var(--purple-dark)}
+.manuscript-references-head small,.manuscript-reference small{font-size:10px;color:var(--muted)}
+.manuscript-references-head>span{font-size:10px;color:var(--muted)}
+.manuscript-reference-list{display:grid;gap:8px}
+.manuscript-reference{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px;background:#fff;border:1px solid var(--line);border-radius:9px}
+.manuscript-reference>div{min-width:0;display:grid;gap:3px}
+.manuscript-reference b{font-size:12px}
+.manuscript-reference p{margin:2px 0 0;color:var(--muted);font-size:11px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.manuscript-reference .secondary-button{flex-shrink:0;padding:7px 9px;font-size:10px}
+@media(max-width:600px){.manuscript-reference{align-items:flex-start;flex-direction:column}.manuscript-reference .secondary-button{width:100%}}
