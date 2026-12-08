@@ -123,10 +123,11 @@ export default function MediaVisualsHub({ userId, books }: Props) {
       };
       image.onerror = () => { URL.revokeObjectURL(svgUrl); reject(new Error("Could not render this cover design.")); };
       image.src = svgUrl;
-    }).catch((reason) => { setBusy(false); setError(reason instanceof Error ? reason.message : "Visual export failed."); throw reason; });
+    }).catch((reason) => { setBusy(false); setError(reason instanceof Error ? reason.message : "Visual export failed."); return null; });
+    if (!blob) return;
     const fileName = `${safeName(title)}-cover.png`;
     const path = `${userId}/${crypto.randomUUID()}-${fileName}`;
-    const { error: uploadError } = await getSupabase().storage.from("writer-media").upload(path, blob, { contentType: "image/svg+xml" });
+    const { error: uploadError } = await getSupabase().storage.from("writer-media").upload(path, blob, { contentType: "image/png" });
     if (uploadError) { setBusy(false); setError(uploadError.message); return; }
     const { data, error: insertError } = await getSupabase().from("media_assets").insert({
       user_id: userId, book_id: projectId || null, storage_path: path, file_name: fileName,
