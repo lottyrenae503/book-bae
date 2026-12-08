@@ -5,12 +5,13 @@ import {
   BookOpen, Feather, LayoutDashboard, Library, Lightbulb, PenLine, Search,
   Settings, Sparkles, Target, CalendarDays, FileText, Music2, Users, Plus,
   ChevronRight, Clock3, LogOut, Menu, X, Save, BookMarked, WandSparkles,
-  FolderOpen, CircleHelp, CheckCircle2
+  FolderOpen, CircleHelp, CheckCircle2, ImagePlus
 } from "lucide-react";
 import { getSupabase } from "@/lib/supabase";
 import KnowledgeHubs from "@/components/knowledge-hubs";
 import PlannerGoals from "@/components/planner-goals";
 import PublishingHub from "@/components/publishing-hub";
+import MediaVisualsHub from "@/components/media-visuals-hub";
 
 type Book = {
   id: string; title: string; genre: string; premise: string;
@@ -47,6 +48,7 @@ const navGroups = [
     { id: "research", label: "Research Vault", icon: Search },
     { id: "planner", label: "Writing Planner", icon: CalendarDays },
     { id: "goals", label: "Goals & Progress", icon: Target },
+    { id: "media", label: "Media & Visual Studio", icon: ImagePlus },
   ]},
   { label: "PUBLISH", items: [
     { id: "publishing", label: "Publishing Hub", icon: BookMarked },
@@ -220,7 +222,7 @@ export default function Home() {
   );
 
   function heading() {
-    const names: Record<string,string> = { home:"Your creative overview", books:"My Bookshelf", editor:"The Writing Desk", templates:"Choose your starting point", knowledge:"Knowledge Bank", characters:"Characters & Worlds", research:"Research Vault", planner:"Writing Planner", goals:"Goals & Progress", publishing:"Publishing Hub", library:"Published Library" };
+    const names: Record<string,string> = { home:"Your creative overview", books:"My Bookshelf", editor:"The Writing Desk", templates:"Choose your starting point", knowledge:"Knowledge Bank", characters:"Characters & Worlds", research:"Research Vault", planner:"Writing Planner", goals:"Goals & Progress", media:"Media & Visual Studio", publishing:"Publishing Hub", library:"Published Library" };
     return names[section] ?? "Your studio";
   }
 
@@ -256,6 +258,7 @@ export default function Home() {
           {["knowledge","characters","research"].includes(section) && <KnowledgeHubs section={section as "knowledge" | "characters" | "research"} userId={user.id} books={books} activeBookId={activeBookId} onBookChange={setActiveBookId} />}
 
           {["planner","goals"].includes(section) && <PlannerGoals section={section as "planner" | "goals"} userId={user.id} books={books} activeBookId={activeBookId} onBookChange={setActiveBookId} />}
+          {section === "media" && <MediaVisualsHub userId={user.id} books={books} />}
           {["publishing","library"].includes(section) && <PublishingHub section={section as "publishing" | "library"} userId={user.id} books={books} activeBookId={activeBookId} onBookChange={setActiveBookId} />}
           {section === "settings" && <div className="coming-soon"><div className="coming-icon"><WandSparkles size={27}/></div><span className="eyebrow">PART OF YOUR AUTHOR COMMAND CENTER</span><h1>{heading()}</h1><p>This hub is mapped into the BookBae workspace. We're building it in connected pieces so your projects, notes and publishing progress stay together.</p><div className="coming-checks"><span><CheckCircle2 size={16}/> Connected to your studio navigation</span><span><CheckCircle2 size={16}/> Your existing writing stays in Supabase</span></div><button className="secondary-button" onClick={() => setSection("home")}>Back to overview</button></div>}
         </div>
