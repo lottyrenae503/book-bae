@@ -26,8 +26,19 @@ BookBae Studio is an author's command center for books, memoirs, poetry, lyrics,
 ## Planned connected hubs
 Character and worldbuilding tools, research vault, writing planner, goals and progress, publishing workflow, published library, manuscript export (PDF/DOCX/EPUB), and richer editor autosave.
 
+## AI Visual Studio
+The Media & Visual Studio includes a server-side image-generation endpoint using Cloudflare Workers AI (`@cf/black-forest-labs/flux-1-schnell`). Generated images are saved to the user's private `writer-media` Supabase Storage bucket and recorded in `media_assets`.
+
+To enable generation, configure these server environment variables in the deployment provider:
+- `CLOUDFLARE_ACCOUNT_ID`
+- `CLOUDFLARE_API_TOKEN` (a token authorized for Workers AI inference)
+
+The endpoint currently limits each account to 10 generated visuals per day. Cloudflare Workers AI documents a 10,000-Neuron daily free allocation; usage beyond that requires a paid Workers plan and is billed by model usage. See [Cloudflare Workers AI pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/) and the [FLUX.1 schnell model reference](https://developers.cloudflare.com/workers-ai/models/flux-1-schnell/).
+
 ## Environment variables
 - `NEXT_PUBLIC_SUPABASE_URL`
 - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
+- `CLOUDFLARE_ACCOUNT_ID` (server only)
+- `CLOUDFLARE_API_TOKEN` (server only)
 
-Never add a Supabase secret or service-role key to frontend environment variables.
+Never add a Supabase secret, service-role key, or Cloudflare API token to frontend environment variables or commit real credentials to GitHub.
