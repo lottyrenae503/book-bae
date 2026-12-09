@@ -186,3 +186,16 @@
 .manuscript-reference p{margin:2px 0 0;color:var(--muted);font-size:11px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .manuscript-reference .secondary-button{flex-shrink:0;padding:7px 9px;font-size:10px}
 @media(max-width:600px){.manuscript-reference{align-items:flex-start;flex-direction:column}.manuscript-reference .secondary-button{width:100%}}
+
+
+/* AI Visual Studio */
+.ai-visual-generator{background:linear-gradient(145deg,#f7f3fa,#fff);border:1px solid #e5d9ef;border-radius:13px;padding:20px;margin-bottom:24px}
+.ai-visual-generator h2{font:600 21px 'Playfair Display',serif;margin:8px 0 5px}
+.ai-visual-generator>label{display:grid;gap:7px;margin-top:15px;font-size:11px;font-weight:700;color:var(--ink)}
+.ai-visual-generator select,.ai-visual-generator textarea{width:100%;border:1px solid var(--line);border-radius:9px;background:#fff;padding:11px 12px;color:var(--ink);font:12px 'DM Sans',sans-serif;outline:none}
+.ai-visual-generator textarea{min-height:112px;resize:vertical;line-height:1.6}
+.ai-visual-generator select:focus,.ai-visual-generator textarea:focus{border-color:#a68cc6;box-shadow:0 0 0 3px #7657a51a}
+.ai-generator-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px}
+.ai-generator-footer small,.ai-provider-note{font-size:10px;line-height:1.5;color:var(--muted)}
+.ai-provider-note{margin:12px 0 0}
+@media(max-width:640px){.ai-generator-footer{align-items:stretch;flex-direction:column}.ai-generator-footer .primary-button{width:100%}}
