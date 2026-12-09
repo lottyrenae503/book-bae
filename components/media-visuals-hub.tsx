@@ -33,6 +33,9 @@ export default function MediaVisualsHub({ userId, books }: Props) {
   const [author, setAuthor] = useState("Author Name");
   const [color, setColor] = useState("#4b267d");
   const [style, setStyle] = useState<"classic" | "modern" | "minimal">("classic");
+  const [aiPrompt, setAiPrompt] = useState("");
+  const [visualKind, setVisualKind] = useState("Character portrait");
+  const [aiBusy, setAiBusy] = useState(false);
 
   useEffect(() => { void loadAssets(); }, [userId]);
 
@@ -88,6 +91,40 @@ export default function MediaVisualsHub({ userId, books }: Props) {
     setAssets((old) => old.filter((item) => item.id !== asset.id));
     setPreviewUrls((old) => { const next = { ...old }; delete next[asset.id]; return next; });
     setMessage("File deleted.");
+  }
+
+
+  async function generateAiVisual() {
+    const promptText = aiPrompt.trim();
+    if (promptText.length < 8) { setError("Add a little more detail before generating your visual."); return; }
+    setAiBusy(true); setError(""); setMessage("");
+    try {
+      const { data: sessionData, error: sessionError } = await getSupabase().auth.getSession();
+      const token = sessionData.session?.access_token;
+      if (sessionError || !token) throw new Error("Please sign in again before generating an image.");
+      const response = await fetch("/api/visuals/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          prompt: `${visualKind} for an original book project. ${promptText}. Create a polished, original illustration with no lettering, watermark, or signature.`,
+          bookId: projectId || null,
+          title: visualKind,
+        }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || "Image generation failed. Please try again.");
+      const asset = result.asset as Asset;
+      setAssets((old) => [asset, ...old]);
+      const { data: signed, error: signedError } = await getSupabase().storage.from("writer-media").createSignedUrl(asset.storage_path, 3600);
+      if (signedError) throw new Error("The visual was saved, but its preview could not be opened. Refresh your Media Library.");
+      if (signed?.signedUrl) setPreviewUrls((old) => ({ ...old, [asset.id]: signed.signedUrl }));
+      setMessage(result.message || "Your AI-generated visual is saved in your Media Library.");
+      setTab("library");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Image generation failed. Please try again.");
+    } finally {
+      setAiBusy(false);
+    }
   }
 
   const svg = useMemo(() => {
@@ -180,6 +217,30 @@ export default function MediaVisualsHub({ userId, books }: Props) {
       ) : (
         <div className="visual-studio-layout">
           <section className="visual-controls">
+            <div className="ai-visual-generator">
+              <span className="eyebrow">AI IMAGE GENERATOR</span>
+              <h2>Create original artwork</h2>
+              <p className="muted">Generate an illustration and save it directly to this project's private Media Library.</p>
+              <label>What are you creating?
+                <select value={visualKind} onChange={(event) => setVisualKind(event.target.value)}>
+                  <option>Character portrait</option>
+                  <option>Setting illustration</option>
+                  <option>Interior book illustration</option>
+                  <option>Book cover artwork</option>
+                  <option>Promotional graphic</option>
+                </select>
+              </label>
+              <label>Describe your visual
+                <textarea value={aiPrompt} onChange={(event) => setAiPrompt(event.target.value)} maxLength={1400} placeholder="Example: A thoughtful young astronomer in a candlelit observatory, surrounded by antique star charts, cinematic storybook illustration..." />
+              </label>
+              <div className="ai-generator-footer">
+                <small>Up to 10 saved AI visuals per day on this account.</small>
+                <button className="primary-button" onClick={() => void generateAiVisual()} disabled={aiBusy || aiPrompt.trim().length < 8}>
+                  {aiBusy ? <><Loader2 size={15} className="spin"/> Creating…</> : <><Sparkles size={15}/> Generate image</>}
+                </button>
+              </div>
+              <p className="muted ai-provider-note">Image generation requires Cloudflare Workers AI settings on the server. The provider's free daily allowance is limited.</p>
+            </div>
             <span className="eyebrow">COVER CONCEPT DESIGNER</span><h2>Build a visual starting point</h2><p className="muted">Create a simple, editable cover concept with your title, subtitle and author name.</p>
             <label>Cover title<input value={title} onChange={(event) => setTitle(event.target.value)} maxLength={32}/></label>
             <label>Subtitle<input value={subtitle} onChange={(event) => setSubtitle(event.target.value)} maxLength={54}/></label>
