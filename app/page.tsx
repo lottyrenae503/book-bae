@@ -46,6 +46,40 @@ const templates = [
   { id: "food-memoir", name: "Food Memoir", detail: "Connect personal stories, family memories and the food around them.", purpose: "For true stories where food, culture, family or memory is part of the narrative.", helps: "Blend personal essays, meaningful recipes, family history and reflections.", when: "Choose this when the story behind the food matters as much as the recipes.", icon: Feather, type: "cookbook", category: "Food Memoir" },
 ];
 
+const dailyMotivations = [
+  "Your story does not need to be perfect today. It just needs you to begin.",
+  "Every page you write is proof that your idea is becoming real.",
+  "Your voice matters. Give it room on the page today.",
+  "Small writing sessions still move big dreams forward.",
+  "You do not have to know the whole story. Find the next sentence.",
+  "Create at your own pace. Progress is still progress.",
+  "Your first draft is allowed to be messy. That is how stories grow.",
+  "Make something only you could make. Your perspective is your strength.",
+  "A quiet ten minutes with your work can change the shape of your day.",
+  "Keep the idea alive. One note, one verse, one paragraph at a time.",
+  "You are allowed to experiment before you know what works.",
+  "Do not measure today's creativity against someone else's finished work.",
+  "The words will come. Give yourself a little space to find them.",
+  "Every strong project began with someone deciding to try.",
+  "You can revise a rough page. You cannot revise a page you never started.",
+  "Your ideas deserve patience, attention and a place to grow.",
+  "Take the pressure off. Curiosity is a good way into the work.",
+  "One honest line can be the beginning of something meaningful.",
+  "Keep collecting the details. Inspiration often hides in ordinary moments.",
+  "You do not need permission to tell the story that matters to you.",
+  "A pause is part of the process. Return when you are ready.",
+  "Trust your point of view. There is room for your voice.",
+  "Today's little step is part of tomorrow's finished work.",
+  "Write the scene, shape the poem, hum the melody. Start where you are.",
+  "Your creative path does not have to look like anyone else's.",
+  "Let the work teach you what it wants to become.",
+  "You are building something each time you show up.",
+  "Give your imagination a chance before you talk yourself out of an idea.",
+  "You can make progress without having everything figured out.",
+  "Protect a little time for the thing you want to create.",
+  "Keep going gently. Consistency can be quiet and still be powerful."
+];
+
 const navGroups = [
   { label: "WORKSPACE", items: [
     { id: "home", label: "Overview", icon: LayoutDashboard },
@@ -102,6 +136,9 @@ export default function Home() {
   const activeBook = books.find((b) => b.id === activeBookId) ?? null;
   const wordCount = useMemo(() => chapterContent.trim() ? chapterContent.trim().split(/\s+/).length : 0, [chapterContent]);
   const totalWords = chapters.reduce((sum, c) => sum + (c.content.trim() ? c.content.trim().split(/\s+/).length : 0), 0);
+  const todayKey = new Date().toLocaleDateString("en-CA");
+  const dailyMessageIndex = Array.from(todayKey).reduce((sum, char) => sum + char.charCodeAt(0), 0) % dailyMotivations.length;
+  const dailyMotivation = dailyMotivations[dailyMessageIndex];
 
   useEffect(() => {
     let mounted = true;
@@ -299,6 +336,10 @@ export default function Home() {
         <div className="content-wrap">
           {error && <div className="notice-error">{error}<button onClick={() => setError("")}><X size={15}/></button></div>}
           {section === "home" && <><div className="welcome-row"><div><span className="eyebrow">MONDAY MOTIVATION, EVERY DAY</span><h1>Make room for the <i>story.</i></h1><p className="muted">A clear desk, a fresh page, and your next idea.</p></div><button className="primary-button" onClick={() => setShowNewBook(true)}><Plus size={17}/> Start a new project</button></div>
+            <section className="daily-motivation" aria-label="Daily motivational reminder">
+              <div className="daily-motivation-icon"><Sparkles size={20}/></div>
+              <div><span className="eyebrow">YOUR DAILY MOTIVATION</span><p>{dailyMotivation}</p><small>A new reminder every day. Keep creating at your own pace.</small></div>
+            </section>
             <div className="stats-grid"><div className="stat-card"><span>Active projects</span><strong>{books.length}</strong><small>Across your bookshelf</small></div><div className="stat-card"><span>Words in your chapters</span><strong>{totalWords.toLocaleString()}</strong><small>Your writing is adding up</small></div><div className="stat-card"><span>Chapters created</span><strong>{chapters.length}</strong><small>{activeBook?.title ?? "Select a project"}</small></div><div className="stat-card accent-stat"><span>Daily writing goal</span><strong>{activeBook?.daily_word_goal?.toLocaleString() ?? "1,000"}</strong><small>Words to keep the momentum</small></div></div>
             <div className="section-heading"><div><h2>Pick up where you left off</h2><p className="muted">Your current writing projects</p></div><button className="text-button" onClick={() => setSection("books")}>View bookshelf <ChevronRight size={15}/></button></div>
             {books.length ? <div className="book-grid">{books.slice(0,3).map((book) => <button className="book-card" key={book.id} onClick={() => {setActiveBookId(book.id);setSection("editor");}}><div className="book-cover"><BookOpen size={30}/></div><div className="book-info"><span>{book.book_type?.replace("_"," ") ?? "BOOK PROJECT"}</span><b>{book.title}</b><small>{book.genre || "Genre not set"}</small></div><ChevronRight size={17}/></button>)}</div> : <div className="empty-state"><div className="empty-icon"><BookOpen size={25}/></div><h3>Your bookshelf is ready</h3><p>Create your first project and give that idea a home.</p><button className="primary-button" onClick={() => setShowNewBook(true)}><Plus size={16}/> Create your first book</button></div>}
