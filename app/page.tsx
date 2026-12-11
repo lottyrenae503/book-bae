@@ -5,7 +5,7 @@ import {
   BookOpen, Feather, LayoutDashboard, Library, Lightbulb, PenLine, Search,
   Settings, Sparkles, Target, CalendarDays, FileText, Music2, Users, Plus,
   ChevronRight, Clock3, LogOut, Menu, X, Save, BookMarked, WandSparkles,
-  FolderOpen, CircleHelp, CheckCircle2, ImagePlus, Mic, MicOff
+  FolderOpen, CircleHelp, CheckCircle2, ImagePlus, Mic, MicOff, Utensils, ChefHat, CakeSlice
 } from "lucide-react";
 import { getSupabase } from "@/lib/supabase";
 import KnowledgeHubs from "@/components/knowledge-hubs";
@@ -32,15 +32,35 @@ type Chapter = {
 type Entry = { id: string; book_id: string; kind: string; title: string; content: string; tags: string[] };
 
 const templates = [
-  { name: "Novel", detail: "Build a world, shape a plot, bring characters to life.", icon: BookOpen, type: "fiction" },
-  { name: "Memoir", detail: "Turn lived experience into a story worth keeping.", icon: Feather, type: "memoir" },
-  { name: "Nonfiction", detail: "Organize expertise, ideas and research into a clear book.", icon: Library, type: "nonfiction" },
-  { name: "Poetry Collection", detail: "Gather poems, themes and collections in one place.", icon: Sparkles, type: "poetry" },
-  { name: "Songwriting & Lyrics", detail: "Capture verses, hooks, bridges and song concepts.", icon: Music2, type: "lyrics" },
-  { name: "Children's Book", detail: "Create age-aware stories and illustration notes.", icon: BookMarked, type: "childrens" },
-  { name: "Workbook", detail: "Build guided lessons, prompts and exercises.", icon: FileText, type: "workbook" },
-  { name: "Self-help", detail: "Shape practical guidance into an actionable book.", icon: Target, type: "self_help" },
+  { name: "Novel", detail: "For fictional stories. Plan the plot, build characters and settings, and organize chapters from opening scene to ending.", icon: BookOpen, type: "fiction" },
+  { name: "Memoir", detail: "For a true story drawn from your life. Organize memories, timelines, personal scenes and reflections.", icon: Feather, type: "memoir" },
+  { name: "Nonfiction", detail: "For fact-based books that teach, explain or explore a subject. Organize chapters, research and sources.", icon: Library, type: "nonfiction" },
+  { name: "Poetry Collection", detail: "For poems, spoken-word pieces and themed collections. Group work into sections and arrange the reading order.", icon: Sparkles, type: "poetry" },
+  { name: "Songwriting & Lyrics", detail: "For songs and music projects. Keep verses, hooks, bridges, ad-libs and recording notes together.", icon: Music2, type: "lyrics" },
+  { name: "Children's Book", detail: "For stories written for young readers. Plan age range, simple story arcs, page turns and illustration notes.", icon: BookMarked, type: "childrens" },
+  { name: "Workbook", detail: "For interactive learning. Build lessons, reflection prompts, activities, worksheets and exercises.", icon: FileText, type: "workbook" },
+  { name: "Self-help", detail: "For practical personal-growth guidance. Organize key ideas, examples, exercises and steps readers can try.", icon: Target, type: "self_help" },
+  { name: "Cookbook", detail: "For a complete food or cooking book. Organize recipes by chapter, cuisine, course or occasion, with space for ingredients, instructions and serving notes.", icon: Utensils, type: "cookbook" },
+  { name: "Recipe Collection", detail: "For a focused collection of favorite, family or themed recipes. Keep each recipe consistent with ingredients, method, prep time and serving size.", icon: ChefHat, type: "recipe_collection" },
+  { name: "Baking & Desserts", detail: "For baking books, pastry guides and dessert collections. Group recipes by type and record measurements, temperatures, timing and decorating notes.", icon: CakeSlice, type: "baking" },
+  { name: "Food Memoir", detail: "For personal stories told through food, family recipes and food memories. Blend true-life scenes with recipe notes and reflections.", icon: BookOpen, type: "food_memoir" },
 ];
+
+const navDescriptions: Record<string, string> = {
+  home: "Your dashboard: see active projects, recent writing and a quick path back into your work.",
+  books: "Your bookshelf: open and manage every book, poetry, lyric or food-writing project.",
+  editor: "Writing Desk: draft and revise chapters, use voice typing, and bring saved notes into your manuscript.",
+  templates: "Templates: choose a structure designed for the kind of project you are creating.",
+  knowledge: "Knowledge Bank: save notes, outlines, timelines, ideas and project details in one organized place.",
+  characters: "Characters & Worlds: build character profiles, relationships, settings and story-world details.",
+  research: "Research Vault: collect facts, source notes and questions to verify while you write.",
+  planner: "Writing Planner: schedule writing sessions and set important project milestones.",
+  goals: "Goals & Progress: set a daily word target and record writing sessions to track your progress.",
+  media: "Media & Visual Studio: store project images and create visual materials such as book-cover concepts.",
+  publishing: "Publishing Hub: prepare a manuscript, export PDF/Word/EPUB files and review publishing information.",
+  library: "Published Library: view works you have officially published through the app.",
+  settings: "Settings: manage your account and workspace preferences as those controls become available.",
+};
 
 const navGroups = [
   { label: "WORKSPACE", items: [
@@ -268,8 +288,8 @@ export default function Home() {
       <aside className={`sidebar ${mobileNav ? "sidebar-open" : ""}`}>
         <div className="brand sidebar-brand"><span className="brand-mark"><Feather size={21}/></span><span>BookBae <b>Studio</b></span><button className="mobile-close" onClick={() => setMobileNav(false)}><X size={18}/></button></div>
         <button className="new-project" onClick={() => setShowNewBook(true)}><Plus size={17}/> New project</button>
-        <nav>{navGroups.map((group) => <div className="nav-group" key={group.label}><p>{group.label}</p>{group.items.map((item) => <button key={item.id} className={section === item.id ? "nav-item active" : "nav-item"} onClick={() => {setSection(item.id);setMobileNav(false);}}><item.icon size={17}/>{item.label}</button>)}</div>)}</nav>
-        <div className="sidebar-bottom"><div className="profile-mini"><div className="avatar">{(user.email ?? "A").slice(0,1).toUpperCase()}</div><div><b>{user.email?.split("@")[0]}</b><span>Free author plan</span></div><button title="Sign out" onClick={signOut}><LogOut size={16}/></button></div><button className="nav-item settings-link" onClick={() => setSection("settings")}><Settings size={17}/> Settings</button></div>
+        <nav>{navGroups.map((group) => <div className="nav-group" key={group.label}><p>{group.label}</p>{group.items.map((item) => <button key={item.id} title={navDescriptions[item.id]} aria-label={item.label + ". " + navDescriptions[item.id]} className={section === item.id ? "nav-item active" : "nav-item"} onClick={() => {setSection(item.id);setMobileNav(false);}}><item.icon size={17}/>{item.label}</button>)}</div>)}</nav>
+        <div className="sidebar-bottom"><div className="profile-mini"><div className="avatar">{(user.email ?? "A").slice(0,1).toUpperCase()}</div><div><b>{user.email?.split("@")[0]}</b><span>Free author plan</span></div><button title="Sign out" onClick={signOut}><LogOut size={16}/></button></div><button className="nav-item settings-link" title={navDescriptions.settings} aria-label={"Settings. " + navDescriptions.settings} onClick={() => setSection("settings")}><Settings size={17}/> Settings</button></div>
       </aside>
 
       <section className="main-area">
@@ -301,7 +321,7 @@ export default function Home() {
         </div>
       </section>
 
-      {showNewBook && <div className="modal-backdrop" onMouseDown={(e) => {if(e.target === e.currentTarget) setShowNewBook(false);}}><form className="modal-card" onSubmit={createBook}><button type="button" className="modal-close" onClick={() => setShowNewBook(false)}><X size={18}/></button><span className="eyebrow">NEW CREATIVE PROJECT</span><h2>Give your idea a home.</h2><p className="muted">Start with the basics. You can fill in the details as your project grows.</p><label>Project title<input autoFocus value={newTitle} onChange={(e) => setNewTitle(e.target.value)} required placeholder="Untitled masterpiece"/></label><label>Project type<select value={newType} onChange={(e) => setNewType(e.target.value)}>{templates.map((t) => <option key={t.type} value={t.type}>{t.name}</option>)}</select></label><label>Genre or category<input value={newGenre} onChange={(e) => setNewGenre(e.target.value)} placeholder="e.g. Contemporary fiction"/></label><label>What's it about?<textarea value={newPremise} onChange={(e) => setNewPremise(e.target.value)} placeholder="A few words about your idea…"/></label><button className="primary-button full" disabled={busy}>{busy ? "Creating…" : "Create project"} <ChevronRight size={16}/></button></form></div>}
+      {showNewBook && <div className="modal-backdrop" onMouseDown={(e) => {if(e.target === e.currentTarget) setShowNewBook(false);}}><form className="modal-card" onSubmit={createBook}><button type="button" className="modal-close" onClick={() => setShowNewBook(false)}><X size={18}/></button><span className="eyebrow">NEW CREATIVE PROJECT</span><h2>Give your idea a home.</h2><p className="muted">Start with the basics. You can fill in the details as your project grows.</p><label>Project title<input autoFocus value={newTitle} onChange={(e) => setNewTitle(e.target.value)} required placeholder="Untitled masterpiece"/></label><label>Project type<select value={newType} onChange={(e) => setNewType(e.target.value)}>{templates.map((t) => <option key={t.type} value={t.type}>{t.name}</option>)}</select><small className="template-purpose">{templates.find((t) => t.type === newType)?.detail}</small></label><label>Genre or category<input value={newGenre} onChange={(e) => setNewGenre(e.target.value)} placeholder="e.g. Contemporary fiction"/></label><label>What's it about?<textarea value={newPremise} onChange={(e) => setNewPremise(e.target.value)} placeholder="A few words about your idea…"/></label><button className="primary-button full" disabled={busy}>{busy ? "Creating…" : "Create project"} <ChevronRight size={16}/></button></form></div>}
     </main>
   );
 }
