@@ -89,14 +89,14 @@ export async function makeManuscriptFile(format: "pdf" | "docx" | "epub", detail
   const opf = '<?xml version="1.0" encoding="UTF-8"?>\n<package xmlns="http://www.idpf.org/2007/opf" version="3.0" prefix="dcterms: http://purl.org/dc/terms/" unique-identifier="book-id"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="book-id">urn:uuid:' + crypto.randomUUID() + '</dc:identifier><dc:title>' + escapeHtml(details.title) + '</dc:title><dc:creator>' + escapeHtml(details.author || "Author") + '</dc:creator><dc:language>en</dc:language><meta property="dcterms:modified">' + new Date().toISOString().replace(/\.\d{3}Z$/, "Z") + '</meta></metadata><manifest><item id="nav" href="nav.xhtml" properties="nav" media-type="application/xhtml+xml"/><item id="css" href="style.css" media-type="text/css"/>' + manifest + '</manifest><spine>' + spine + '</spine></package>';
   const navHtml = '<?xml version="1.0" encoding="UTF-8"?>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>Contents</title></head><body><nav epub:type="toc"><h1>Contents</h1><ol>' + nav + '</ol></nav></body></html>';
   const files: Record<string, Uint8Array> = {
-    "mimetype": [strToU8("application/epub+zip"), { level: 0 }],
+    "mimetype": strToU8("application/epub+zip"),
     "META-INF/container.xml": strToU8('<?xml version="1.0" encoding="UTF-8"?>\n<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>'),
     "OEBPS/content.opf": strToU8(opf),
     "OEBPS/nav.xhtml": strToU8(navHtml),
     "OEBPS/style.css": strToU8("body{font-family:serif;line-height:1.6;margin:5%;}h1{page-break-before:always;}p{margin:0 0 1em;}"),
   };
   chapterFiles.forEach((chapter) => { files[chapter.path] = strToU8(chapter.html); });
-  const zipped = zipSync(files, { level: 6 });
+  const zipped = zipSync(files, { level: 0 });
   return { blob: new Blob([zipped as BlobPart], { type: "application/epub+zip" }), fileName: fileName + ".epub", mime: "application/epub+zip" };
 }
 
