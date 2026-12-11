@@ -199,3 +199,9 @@
 .ai-generator-footer small,.ai-provider-note{font-size:10px;line-height:1.5;color:var(--muted)}
 .ai-provider-note{margin:12px 0 0}
 @media(max-width:640px){.ai-generator-footer{align-items:stretch;flex-direction:column}.ai-generator-footer .primary-button{width:100%}}
+
+.template-card>small{display:block;color:var(--muted);font-size:10px;line-height:1.55;margin:-7px 0 14px}
+.template-guidance{margin-top:12px;padding:13px 14px;border:1px solid var(--line);border-radius:10px;background:var(--lavender-soft);color:var(--ink)}
+.template-guidance>b{font-size:12px;line-height:1.5}
+.template-guidance p{font-size:11px;line-height:1.6;color:var(--muted);margin:6px 0}
+.template-guidance small{display:block;font-size:10px;line-height:1.55;color:var(--muted)}
