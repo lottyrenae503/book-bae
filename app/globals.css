@@ -199,3 +199,27 @@
 .ai-generator-footer small,.ai-provider-note{font-size:10px;line-height:1.5;color:var(--muted)}
 .ai-provider-note{margin:12px 0 0}
 @media(max-width:640px){.ai-generator-footer{align-items:stretch;flex-direction:column}.ai-generator-footer .primary-button{width:100%}}
+
+/* Private manuscript export studio */
+.export-studio,.export-history-panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:21px;margin:0 0 18px}
+.export-studio-heading{display:flex;align-items:center;gap:13px;margin-bottom:18px}
+.export-studio-heading h2{font:600 21px 'Playfair Display',serif;margin:5px 0}
+.export-studio-heading p{font-size:11px;line-height:1.6;color:var(--muted);margin:0}
+.export-format-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.export-format-card{display:grid;justify-items:start;gap:8px;padding:16px;border:1px solid var(--line);border-radius:11px;background:#fdfcff}
+.export-format-icon,.export-history-icon{width:38px;height:38px;border-radius:11px;background:var(--lavender-soft);color:var(--purple);display:grid;place-items:center}
+.export-format-card>b{font:600 16px 'Playfair Display',serif}
+.export-format-card>p{font-size:10px;line-height:1.5;color:var(--muted);margin:0;min-height:30px}
+.export-format-card .secondary-button{margin-top:4px}
+.export-privacy-note{display:flex;align-items:center;gap:8px;margin-top:16px;color:var(--green);font-size:10px;line-height:1.5}
+.export-privacy-note svg{flex-shrink:0}
+.export-history-panel{margin-top:20px}
+.export-history-panel .section-heading{margin:0 0 12px}
+.export-history-list{display:grid}
+.export-history-row{display:flex;align-items:center;gap:12px;padding:11px 2px;border-bottom:1px solid #f0ecf2}
+.export-history-row:last-child{border-bottom:0}
+.export-history-info{display:grid;gap:4px;min-width:0;flex:1}
+.export-history-info b{font-size:11px;overflow-wrap:anywhere}
+.export-history-info span{font-size:9px;color:var(--muted)}
+.export-history-row .secondary-button{padding:8px 10px;flex-shrink:0}
+@media(max-width:720px){.export-studio,.export-history-panel{padding:15px}.export-format-grid{grid-template-columns:1fr}.export-format-card{grid-template-columns:38px 1fr;align-items:center;column-gap:11px}.export-format-card .export-format-icon{grid-row:span 2}.export-format-card>p{grid-column:2;min-height:0}.export-format-card .secondary-button{grid-column:2}.export-history-row{align-items:flex-start;flex-wrap:wrap}.export-history-info{min-width:calc(100% - 55px)}.export-history-row .secondary-button{margin-left:50px}}
