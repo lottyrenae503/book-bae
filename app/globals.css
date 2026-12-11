@@ -223,3 +223,6 @@
 .export-history-info span{font-size:9px;color:var(--muted)}
 .export-history-row .secondary-button{padding:8px 10px;flex-shrink:0}
 @media(max-width:720px){.export-studio,.export-history-panel{padding:15px}.export-format-grid{grid-template-columns:1fr}.export-format-card{grid-template-columns:38px 1fr;align-items:center;column-gap:11px}.export-format-card .export-format-icon{grid-row:span 2}.export-format-card>p{grid-column:2;min-height:0}.export-format-card .secondary-button{grid-column:2}.export-history-row{align-items:flex-start;flex-wrap:wrap}.export-history-info{min-width:calc(100% - 55px)}.export-history-row .secondary-button{margin-left:50px}}
+
+/* Plain-language descriptions for project types */
+.template-purpose{display:block;margin-top:6px;color:var(--muted);font-size:10px;font-weight:400;line-height:1.55;letter-spacing:0}
