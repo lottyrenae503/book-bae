@@ -345,7 +345,19 @@ export default function Home() {
     setEntries((old) => [data, ...old]); setEntryTitle(""); setEntryContent("");
   }
 
-  async function signOut() { await getSupabase().auth.signOut(); setUser(null); }
+  async function signOut() {
+    if (!window.confirm("Sign out of BookBae Studio? Your saved writing will remain in your account.")) return;
+    setError("");
+    const { error } = await getSupabase().auth.signOut();
+    if (error) { setError("We couldn't sign you out. Please try again."); return; }
+    setUser(null);
+    setBooks([]);
+    setChapters([]);
+    setEntries([]);
+    setActiveBookId("");
+    setActiveChapterId("");
+    setSection("home");
+  }
 
   if (loading) return <main className="loading-screen"><div className="brand-mark"><Feather size={25}/></div><p>Opening your writing room…</p></main>;
 
@@ -396,7 +408,7 @@ export default function Home() {
         <div className="brand sidebar-brand"><span className="brand-mark"><Feather size={21}/></span><span>BookBae <b>Studio</b></span><button className="mobile-close" onClick={() => setMobileNav(false)}><X size={18}/></button></div>
         <button className="new-project" title="Start a new book, poetry, workbook or songwriting project." onClick={() => setShowNewBook(true)}><Plus size={17}/> New project</button>
         <nav>{navGroups.map((group) => <div className="nav-group" key={group.label}><p>{group.label}</p>{group.items.map((item) => <button key={item.id} title={sectionHelp[item.id]} aria-label={`${item.label}. ${sectionHelp[item.id]}`} className={section === item.id ? "nav-item active" : "nav-item"} onClick={() => {setSection(item.id);setMobileNav(false);}}><item.icon size={17}/><span className="nav-item-copy"><span>{item.label}</span><small>{sectionHelp[item.id]}</small></span></button>)}</div>)}</nav>
-        <div className="sidebar-bottom"><div className="profile-mini"><div className="avatar">{(user.email ?? "A").slice(0,1).toUpperCase()}</div><div><b>{user.email?.split("@")[0]}</b><span>Free author plan</span></div><button title="Sign out" onClick={signOut}><LogOut size={16}/></button></div><button className="nav-item settings-link" title={sectionHelp.settings} aria-label={`Settings. ${sectionHelp.settings}`} onClick={() => setSection("settings")}><Settings size={17}/><span className="nav-item-copy"><span>Settings</span><small>{sectionHelp.settings}</small></span></button></div>
+        <div className="sidebar-bottom"><div className="profile-mini"><div className="avatar">{(user.email ?? "A").slice(0,1).toUpperCase()}</div><div><b>{user.email?.split("@")[0]}</b><span>Free author plan</span></div></div><button className="nav-item settings-link" title={sectionHelp.settings} aria-label={`Settings. ${sectionHelp.settings}`} onClick={() => setSection("settings")}><Settings size={17}/><span className="nav-item-copy"><span>Settings</span><small>{sectionHelp.settings}</small></span></button><button type="button" className="secondary-button" onClick={signOut} style={{width:"100%",justifyContent:"center",marginTop:"10px"}}><LogOut size={16}/> Sign Out</button></div>
       </aside>
 
       <section className="main-area">
