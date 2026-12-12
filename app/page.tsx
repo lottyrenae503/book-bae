@@ -438,8 +438,3 @@ export default function Home() {
     </main>
   );
 }
-bottom:
-// Navigation guidance refresh.
-
-
-
