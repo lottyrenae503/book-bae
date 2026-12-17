@@ -11,7 +11,7 @@ type Asset = {
   created_at: string;
 };
 
-type Props = { userId: string; books: BookOption[] };
+type Props = { userId: string; books: BookOption[]; activeBookId: string; onBookChange: (id: string) => void };
 
 const MAX_FILE_SIZE = 20 * 1024 * 1024;
 const ACCEPTED = "image/jpeg,image/png,image/webp,image/gif,application/pdf,text/plain,text/markdown,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword,application/rtf";
@@ -20,9 +20,9 @@ function safeName(name: string) {
   return name.normalize("NFKD").replace(/[^a-zA-Z0-9._-]+/g, "-").replace(/^-+|-+$/g, "").slice(-100) || "upload";
 }
 
-export default function MediaVisualsHub({ userId, books }: Props) {
+export default function MediaVisualsHub({ userId, books, activeBookId, onBookChange }: Props) {
   const [assets, setAssets] = useState<Asset[]>([]);
-  const [projectId, setProjectId] = useState("");
+  const projectId = activeBookId;
   const [tab, setTab] = useState<"library" | "visuals">("library");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -189,7 +189,7 @@ export default function MediaVisualsHub({ userId, books }: Props) {
       <div className="page-heading">
         <div><span className="eyebrow">YOUR CREATIVE ASSETS</span><h1>Media & Visual Studio</h1><p className="muted">Keep your source material, artwork and book visuals together.</p></div>
         <label className="hub-book-picker">Attach to project
-          <select value={projectId} onChange={(event) => setProjectId(event.target.value)}>
+          <select value={projectId} onChange={(event) => onBookChange(event.target.value)}>
             <option value="">General library</option>{books.map((book) => <option key={book.id} value={book.id}>{book.title}</option>)}
           </select>
         </label>
