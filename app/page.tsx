@@ -189,6 +189,7 @@ export default function Home() {
   const [isListening, setIsListening] = useState(false);
   const [speechNotice, setSpeechNotice] = useState("");
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const workspaceRequestRef = useRef(0);
   const [showNewBook, setShowNewBook] = useState(false);
   const [newTitle, setNewTitle] = useState("");
   const [newType, setNewType] = useState("fiction");
@@ -241,16 +242,18 @@ export default function Home() {
   }
 
   async function loadBookWorkspace(bookId: string) {
+    const requestId = ++workspaceRequestRef.current;
     const supabase = getSupabase();
     const [chapterResult, entryResult] = await Promise.all([
       supabase.from("chapters").select("*").eq("book_id", bookId).order("position"),
       supabase.from("knowledge_entries").select("*").eq("book_id", bookId).order("updated_at", { ascending: false }),
     ]);
+    if (requestId !== workspaceRequestRef.current) return;
     if (chapterResult.error) setError(chapterResult.error.message);
     else {
       const rows = chapterResult.data ?? [];
       setChapters(rows);
-      const selected = rows.find((c) => c.id === activeChapterId) ?? rows[0];
+      const selected = rows[0];
       if (selected) {
         setActiveChapterId(selected.id); setChapterTitle(selected.title); setChapterContent(selected.content ?? "");
       } else {
@@ -412,7 +415,7 @@ export default function Home() {
       </aside>
 
       <section className="main-area">
-        <header className="topbar"><button className="mobile-menu" onClick={() => setMobileNav(true)}><Menu/></button><div className="breadcrumb">My Studio <ChevronRight size={14}/> <b>{heading()}</b></div><div className="top-actions"><span className="saved-indicator"><span/> Workspace synced</span><button className="icon-button" title="Open the BookBae help guide" aria-label="Open the BookBae help guide" onClick={() => setShowHelp(true)}><CircleHelp size={18}/></button><div className="avatar small">{(user.email ?? "A").slice(0,1).toUpperCase()}</div></div></header>
+        <header className="topbar"><button className="mobile-menu" onClick={() => setMobileNav(true)}><Menu/></button><div className="breadcrumb">My Studio <ChevronRight size={14}/> <b>{heading()}</b></div><div className="top-actions"><label className="workspace-book-picker" style={{display:"flex",alignItems:"center",gap:"7px",fontSize:"12px",fontWeight:600}}><span>Current book</span><select aria-label="Choose current book" value={activeBookId} onChange={(e) => setActiveBookId(e.target.value)} style={{maxWidth:"190px",minWidth:"110px",padding:"8px 10px",borderRadius:"9px",border:"1px solid var(--line, #ddd)",background:"var(--surface, #fff)",color:"inherit"}}><option value="">Choose a book</option>{books.map((book) => <option key={book.id} value={book.id}>{book.title}</option>)}</select></label><span className="saved-indicator"><span/> Workspace synced</span><button className="icon-button" title="Open the BookBae help guide" aria-label="Open the BookBae help guide" onClick={() => setShowHelp(true)}><CircleHelp size={18}/></button><div className="avatar small">{(user.email ?? "A").slice(0,1).toUpperCase()}</div></div></header>
         <div className="content-wrap">
           {error && <div className="notice-error">{error}<button onClick={() => setError("")}><X size={15}/></button></div>}
           {section === "home" && <><div className="welcome-row"><div><span className="eyebrow">MONDAY MOTIVATION, EVERY DAY</span><h1>Make room for the <i>story.</i></h1><p className="muted">A clear desk, a fresh page, and your next idea.</p></div><button className="primary-button" onClick={() => setShowNewBook(true)}><Plus size={17}/> Start a new project</button></div>
@@ -438,7 +441,7 @@ export default function Home() {
           {["knowledge","characters","research"].includes(section) && <KnowledgeHubs section={section as "knowledge" | "characters" | "research"} userId={user.id} books={books} activeBookId={activeBookId} onBookChange={setActiveBookId} />}
 
           {["planner","goals"].includes(section) && <PlannerGoals section={section as "planner" | "goals"} userId={user.id} books={books} activeBookId={activeBookId} onBookChange={setActiveBookId} />}
-          {section === "media" && <MediaVisualsHub userId={user.id} books={books} />}
+          {section === "media" && <MediaVisualsHub userId={user.id} books={books} activeBookId={activeBookId} onBookChange={setActiveBookId} />}
           {["publishing","library"].includes(section) && <PublishingHub section={section as "publishing" | "library"} userId={user.id} books={books} activeBookId={activeBookId} onBookChange={setActiveBookId} />}
           {section === "settings" && <div className="coming-soon"><div className="coming-icon"><WandSparkles size={27}/></div><span className="eyebrow">PART OF YOUR AUTHOR COMMAND CENTER</span><h1>{heading()}</h1><p>This hub is mapped into the BookBae workspace. We're building it in connected pieces so your projects, notes and publishing progress stay together.</p><div className="coming-checks"><span><CheckCircle2 size={16}/> Connected to your studio navigation</span><span><CheckCircle2 size={16}/> Your existing writing stays in Supabase</span></div><button className="secondary-button" onClick={() => setSection("home")}>Back to overview</button></div>}
         </div>
