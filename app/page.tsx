@@ -339,6 +339,36 @@ export default function Home() {
     }
   }
 
+  async function sendResearchToWritingDesk(text: string) {
+    if (!activeBookId || !text.trim()) return;
+    const currentChapter = chapters.find((chapter) => chapter.id === activeChapterId);
+    const nextContent = currentChapter
+      ? [chapterContent.trim(), text.trim()].filter(Boolean).join("\n\n")
+      : text.trim();
+
+    if (!currentChapter) {
+      const title = "Research & Writing Notes";
+      const { data, error } = await getSupabase().from("chapters").insert({
+        user_id: user.id, book_id: activeBookId, title,
+        position: chapters.length + 1, content: nextContent, status: "draft",
+      }).select().single();
+      if (error) { setError(error.message); return; }
+      setChapters((old) => [...old, data]);
+      setActiveChapterId(data.id);
+      setChapterTitle(data.title);
+      setChapterContent(data.content);
+    } else {
+      const { error } = await getSupabase().from("chapters").update({
+        content: nextContent, updated_at: new Date().toISOString(),
+      }).eq("id", currentChapter.id).eq("user_id", user.id);
+      if (error) { setError(error.message); return; }
+      setChapterContent(nextContent);
+      setChapters((old) => old.map((chapter) => chapter.id === currentChapter.id ? { ...chapter, content: nextContent } : chapter));
+    }
+    setSaveState("Saved just now");
+    setSection("editor");
+  }
+
   async function addKnowledge(e: React.FormEvent) {
     e.preventDefault(); if (!activeBookId || !entryTitle.trim()) return;
     const { data, error } = await getSupabase().from("knowledge_entries").insert({
@@ -438,7 +468,7 @@ export default function Home() {
             {activeBook && <div className="editor-layout"><aside className="chapter-list"><div className="chapter-list-head"><b>MANUSCRIPT</b><span>{chapters.length} chapters</span></div>{chapters.map((c) => <button key={c.id} className={activeChapterId === c.id ? "chapter-link selected" : "chapter-link"} onClick={() => {setActiveChapterId(c.id);setChapterTitle(c.title);setChapterContent(c.content ?? "");}}><span>{String(c.position).padStart(2,"0")}</span>{c.title}</button>)}{!chapters.length && <p className="muted tiny">Your chapter list will appear here.</p>}</aside><div className="writing-canvas"><div className="writing-toolbar"><span><Save size={14}/> {saveState}</span><div className="writing-toolbar-actions"><span>{wordCount.toLocaleString()} words</span><button type="button" className={"dictation-button " + (isListening ? "listening" : "")} onClick={toggleDictation} disabled={!activeChapterId} title={isListening ? "Stop voice typing" : "Start voice typing"}>{isListening ? <MicOff size={15}/> : <Mic size={15}/>} {isListening ? "Stop dictation" : "Voice to text"}</button></div></div>{activeChapterId ? <><section className="manuscript-references"><div className="manuscript-references-head"><div><b>PROJECT REFERENCES</b><small>Notes and character details saved for this book</small></div><span>{entries.length} saved</span></div>{entries.length ? <div className="manuscript-reference-list">{entries.slice(0,8).map((entry) => <div className="manuscript-reference" key={entry.id}><div><b>{entry.title}</b><small>{entry.kind.replace("_"," ")}</small><p>{entry.content || "No details yet."}</p></div><button type="button" className="secondary-button" onClick={() => insertKnowledgeEntry(entry)}>Insert into chapter</button></div>)}</div> : <p className="muted tiny">Save characters, outlines, research or notes in the Knowledge Bank. They will appear here as references.</p>}</section><input className="chapter-title" value={chapterTitle} onChange={(e) => {setChapterTitle(e.target.value);setSaveState("Unsaved changes");}} placeholder="Chapter title"/>{speechNotice && <p className={"speech-notice " + (isListening ? "active" : "")} role="status">{speechNotice}</p>}<textarea className="manuscript" value={chapterContent} onChange={(e) => {setChapterContent(e.target.value);setSaveState("Unsaved changes");}} placeholder="Start writing here…&#10;&#10;Let the first draft be a place to explore. You can shape it later."/><div className="writing-footer"><span>Autosave is available when you press Save.</span><button className="primary-button" onClick={saveChapter}><Save size={16}/> Save chapter</button></div></> : <div className="empty-editor"><PenLine size={27}/><h3>Open a chapter or create a new one</h3><p>Your manuscript will live here.</p><button className="primary-button" onClick={createChapter}><Plus size={16}/> Add first chapter</button></div>}</div></div>}
             {!activeBook && <div className="empty-state"><h3>Choose a book to begin</h3><button className="primary-button" onClick={() => setShowNewBook(true)}>Create a project</button></div>}</>}
 
-          {["knowledge","characters","research"].includes(section) && <KnowledgeHubs section={section as "knowledge" | "characters" | "research"} userId={user.id} books={books} activeBookId={activeBookId} onBookChange={setActiveBookId} />}
+          {["knowledge","characters","research"].includes(section) && <KnowledgeHubs section={section as "knowledge" | "characters" | "research"} userId={user.id} books={books} activeBookId={activeBookId} onBookChange={setActiveBookId} onSendToWritingDesk={sendResearchToWritingDesk} />}
 
           {["planner","goals"].includes(section) && <PlannerGoals section={section as "planner" | "goals"} userId={user.id} books={books} activeBookId={activeBookId} onBookChange={setActiveBookId} />}
           {section === "media" && <MediaVisualsHub userId={user.id} books={books} activeBookId={activeBookId} onBookChange={setActiveBookId} />}
