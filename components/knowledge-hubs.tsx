@@ -13,7 +13,8 @@ type Props = {
   userId: string;
   books: BookOption[];
   activeBookId: string;
-  onBookChange: (id: string) => void;\n  onSendToWritingDesk: (content: string) => void;
+  onBookChange: (id: string) => void;
+  onSendToWritingDesk: (content: string) => void;
 };
 
 const views = {
