@@ -128,7 +128,7 @@ export default function KnowledgeHubs({ section, userId, books, activeBookId, on
 
       {!activeBookId ? <div className="empty-state"><BookOpen size={27}/><h3>Choose a project first</h3><p>Each vault is organized by project, so your notes stay with the right manuscript.</p></div> : (
         <>
-          {section === "research" && <ResearchStudio userId={userId} activeBookId={activeBookId} onSendToWritingDesk={onSendToWritingDesk} />}
+          {section === "research" && <ResearchStudio userId={userId} activeBookId={activeBookId} onSendToWritingDesk={onSendToWritingDesk} onEntrySaved={(entry) => setEntries((old) => [entry, ...old.filter((item) => item.id !== entry.id)])} />}
           <div className="knowledge-layout">
             <form className="hub-form knowledge-editor" onSubmit={saveEntry}>
               <h2>{editingId ? <Pencil size={18}/> : <Plus size={18}/>} {editingId ? "Edit entry" : section === "characters" ? "Add to your story world" : section === "research" ? "Save a research note" : "Capture an idea"}</h2>
