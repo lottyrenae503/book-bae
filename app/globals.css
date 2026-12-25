@@ -306,3 +306,8 @@
 .polish-ai-review>b{font-size:11px;color:var(--purple-dark)}
 .polish-ai-review .secondary-button{margin-top:4px}
 @media(max-width:720px){.research-wide-card{grid-column:auto}.word-search-options{grid-template-columns:1fr}.research-ai-summary{padding:11px}}
+
+.research-action-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.research-result-actions{display:flex;gap:5px;flex-shrink:0}
+.research-result-actions button{border:0;background:var(--lavender-soft);color:var(--purple-dark);border-radius:7px;padding:7px;display:grid;place-items:center}
+@media(max-width:720px){.research-action-row{flex-direction:column}.research-action-row button{justify-content:center}}
