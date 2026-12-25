@@ -10,6 +10,8 @@ const MAX_SOURCES = 5;
 type AuthUser = { id?: string };
 type WikiPage = { pageid?: number; title?: string; extract?: string; fullurl?: string };
 type WikiResponse = { query?: { pages?: Record<string, WikiPage> } };
+type OpenAlexWork = { id?: string; doi?: string | null; title?: string | null; publication_year?: number | null; abstract_inverted_index?: Record<string, number[]> | null; primary_location?: { landing_page_url?: string | null } | null; authorships?: Array<{ author?: { display_name?: string } }> };
+type OpenAlexResponse = { results?: OpenAlexWork[] };
 type CloudflareResponse = { success?: boolean; errors?: Array<{ message?: string }>; result?: { response?: string } };
 
 function fail(message: string, status: number) {
@@ -90,7 +92,7 @@ export async function POST(request: NextRequest) {
     wikiUrl.searchParams.set("action", "query");
     wikiUrl.searchParams.set("generator", "search");
     wikiUrl.searchParams.set("gsrsearch", query);
-    wikiUrl.searchParams.set("gsrlimit", String(MAX_SOURCES));
+    wikiUrl.searchParams.set("gsrlimit", "3");
     wikiUrl.searchParams.set("prop", "extracts|info");
     wikiUrl.searchParams.set("exintro", "1");
     wikiUrl.searchParams.set("explaintext", "1");
@@ -98,32 +100,47 @@ export async function POST(request: NextRequest) {
     wikiUrl.searchParams.set("inprop", "url");
     wikiUrl.searchParams.set("format", "json");
     wikiUrl.searchParams.set("origin", "*");
-    const searchResponse = await fetch(wikiUrl, { headers: { "User-Agent": "BookBaeStudio/1.0 (research discovery)" }, cache: "no-store" });
-    if (!searchResponse.ok) return fail("The research search provider is temporarily unavailable.", 502);
-    const searchData = await searchResponse.json() as WikiResponse;
-    const sources = Object.values(searchData.query?.pages ?? {})
-      .filter((page) => page.title && page.fullurl)
-      .slice(0, MAX_SOURCES)
-      .map((page) => ({ title: page.title!, url: page.fullurl!, extract: (page.extract ?? "").slice(0, 1800) }));
-    if (!sources.length) return NextResponse.json({ sources: [], summary: "", message: "No results found. Try a broader topic or different wording." });
-    const sourceText = sources.map((source, index) => `[${index + 1}] ${source.title}\nURL: ${source.url}\nReference text: ${source.extract}`).join("\n\n");
+    const openAlexUrl = new URL("https://api.openalex.org/works");
+    openAlexUrl.searchParams.set("search", query);
+    openAlexUrl.searchParams.set("per-page", "4");
+    openAlexUrl.searchParams.set("select", "id,doi,title,publication_year,abstract_inverted_index,primary_location,authorships");
+    const [wikiResponse, openAlexResponse] = await Promise.all([
+      fetch(wikiUrl, { headers: { "User-Agent": "BookBaeStudio/1.0 (research discovery)" }, cache: "no-store" }),
+      fetch(openAlexUrl, { headers: { "User-Agent": "BookBaeStudio/1.0 (research discovery)" }, cache: "no-store" }),
+    ]);
+    if (!wikiResponse.ok && !openAlexResponse.ok) return fail("Research providers are temporarily unavailable.", 502);
+    const wikiData = wikiResponse.ok ? await wikiResponse.json() as WikiResponse : {};
+    const openAlexData = openAlexResponse.ok ? await openAlexResponse.json() as OpenAlexResponse : {};
+    const wikiSources = Object.values(wikiData.query?.pages ?? {}).filter((page) => page.title && page.fullurl).slice(0, 3).map((page) => ({ title: page.title!, url: page.fullurl!, extract: (page.extract ?? "").slice(0, 1500), provider: "Wikipedia" }));
+    const academicSources = (openAlexData.results ?? []).filter((work) => work.title).slice(0, 4).map((work) => {
+      const abstractIndex = work.abstract_inverted_index ?? {};
+      const abstractWords: string[] = [];
+      for (const [token, positions] of Object.entries(abstractIndex)) for (const position of positions) abstractWords[position] = token;
+      const abstract = abstractWords.filter(Boolean).join(" ").slice(0, 1800);
+      const url = work.doi || work.primary_location?.landing_page_url || work.id || "";
+      const authors = (work.authorships ?? []).map((item) => item.author?.display_name).filter(Boolean).slice(0, 3).join(", ");
+      const details = [authors ? "Authors: " + authors : "", work.publication_year ? "Year: " + work.publication_year : "", abstract].filter(Boolean).join("\\n");
+      return { title: work.title!, url, extract: details, provider: "OpenAlex · scholarly work" };
+    }).filter((source) => source.url);
+    const sources = [...wikiSources, ...academicSources].slice(0, MAX_SOURCES);
+    if (!sources.length) return NextResponse.json({ sources: [], summary: "", message: "No results found. Try a broader search phrase." });
+    const sourceText = sources.map((source, index) => "[" + (index + 1) + "] " + source.title + "\\nProvider: " + source.provider + "\\nURL: " + source.url + "\\nReference text: " + source.extract).join("\\n\\n");
     let summary = "";
     let aiUnavailable = false;
     try {
-      const result = await askCloudflare(`Research question: ${query}\n\nUse only the reference material below. Explain key findings in concise, reader-friendly language. Separate established information from uncertainty. Add [1], [2] style markers after claims so the author can trace them to the supplied source list. If the references do not answer part of the question, say so. Do not invent facts.\n\n${sourceText}`);
+      const result = await askCloudflare("Research question: " + query + "\\n\\nUse only the reference material below. Explain key findings in concise, reader-friendly language. Separate established information from uncertainty. Add [1], [2] style markers after claims so the author can trace them to the supplied source list. If the references do not answer part of the question, say so. Do not invent facts.\\n\\n" + sourceText);
       summary = result.response;
       aiUnavailable = result.unavailable;
     } catch {
       aiUnavailable = true;
     }
     return NextResponse.json({
-      sources: sources.map(({ title, url, extract }, index) => ({ id: index + 1, title, url, description: extract.slice(0, 420) })),
+      sources: sources.map(({ title, url, extract, provider }, index) => ({ id: index + 1, title, url, description: extract.slice(0, 420), provider })),
       summary,
       aiUnavailable,
       message: aiUnavailable ? "Sources are ready. AI summaries are temporarily unavailable, so review the source excerpts directly." : "",
     });
   }
-
   if (action === "polish") {
     const text = typeof body.text === "string" ? body.text.trim() : "";
     const mode = typeof body.mode === "string" ? body.mode : "general";
