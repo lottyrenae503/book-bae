@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { BookOpen, Globe2, Lightbulb, Plus, Search, Trash2, Pencil, X, Save, Users } from "lucide-react";
 import { getSupabase } from "@/lib/supabase";
+import ResearchStudio from "@/components/research-studio";
 
 type BookOption = { id: string; title: string };
 type Entry = { id: string; book_id: string; kind: string; title: string; content: string; tags: string[]; updated_at?: string };
@@ -126,6 +127,7 @@ export default function KnowledgeHubs({ section, userId, books, activeBookId, on
 
       {!activeBookId ? <div className="empty-state"><BookOpen size={27}/><h3>Choose a project first</h3><p>Each vault is organized by project, so your notes stay with the right manuscript.</p></div> : (
         <>
+          {section === "research" && <ResearchStudio userId={userId} activeBookId={activeBookId} />}
           <div className="knowledge-layout">
             <form className="hub-form knowledge-editor" onSubmit={saveEntry}>
               <h2>{editingId ? <Pencil size={18}/> : <Plus size={18}/>} {editingId ? "Edit entry" : section === "characters" ? "Add to your story world" : section === "research" ? "Save a research note" : "Capture an idea"}</h2>
