@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { BookOpen, BookmarkPlus, BookText, Globe2, Lightbulb, LoaderCircle, Music2, Search, Sparkles, WandSparkles, RefreshCw } from "lucide-react";
+import { BookOpen, BookmarkPlus, BookText, Globe2, Lightbulb, LoaderCircle, Music2, Search, Sparkles, WandSparkles } from "lucide-react";
 import { getSupabase } from "@/lib/supabase";
 
 type Props = { userId: string; activeBookId: string };
