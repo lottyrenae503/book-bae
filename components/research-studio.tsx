@@ -4,10 +4,11 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { BookOpen, BookmarkPlus, BookText, Globe2, Lightbulb, LoaderCircle, Music2, Search, Sparkles, WandSparkles, PenLine } from "lucide-react";
 import { getSupabase } from "@/lib/supabase";
 
-type Props = { userId: string; activeBookId: string; onSendToWritingDesk: (content: string) => void };
+type Props = { userId: string; activeBookId: string; onSendToWritingDesk: (content: string) => void; onEntrySaved: (entry: SavedEntry) => void };
 type WebResult = { id: number; title: string; description: string; url: string; provider: string };
 type WordResult = { word: string; score?: number; numSyllables?: number };
 type SavedWord = { id: string; title: string; content: string };
+type SavedEntry = { id: string; book_id: string; kind: string; title: string; content: string; tags: string[]; updated_at?: string };
 type ResearchResponse = { sources: WebResult[]; summary: string; aiUnavailable?: boolean; message?: string };
 
 const schemes = ["AABB", "ABAB", "ABBA", "ABCB", "AAAA", "Free verse"];
@@ -17,7 +18,7 @@ const tabs = [
   { id: "polish", label: "Publishing Polish", icon: WandSparkles },
 ] as const;
 
-export default function ResearchStudio({ userId, activeBookId, onSendToWritingDesk }: Props) {
+export default function ResearchStudio({ userId, activeBookId, onSendToWritingDesk, onEntrySaved }: Props) {
   const [tab, setTab] = useState<(typeof tabs)[number]["id"]>("discover");
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<WebResult[]>([]);
@@ -158,11 +159,11 @@ export default function ResearchStudio({ userId, activeBookId, onSendToWritingDe
     const { data, error } = await getSupabase().from("knowledge_entries").insert({
       user_id: userId, book_id: activeBookId, kind, title, content,
       tags: [tag, "research-studio"], updated_at: new Date().toISOString(),
-    }).select("id,title,content,tags").single();
+    }).select("*").single();
     setSaveBusy("");
     if (error) setSavedMessage(error.message);
     else {
-      if (tag === "word-bank" && data) setSavedWords((old) => [data as SavedWord, ...old.filter((item) => item.title !== title)]);
+      if (data) { onEntrySaved(data as SavedEntry); if (tag === "word-bank") setSavedWords((old) => [data as SavedWord, ...old.filter((item) => item.title !== title)]); }
       setSavedMessage(`Saved “${title}” to this project's Research Vault.`);
     }
   }
