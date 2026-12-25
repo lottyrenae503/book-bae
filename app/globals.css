@@ -285,3 +285,24 @@
 .polish-checklist{display:grid;gap:10px;padding-left:18px;margin:14px 0;color:#625a6c;font-size:11px;line-height:1.55}
 @media(max-width:900px){.rhyme-studio-layout{grid-template-columns:1fr}}
 @media(max-width:720px){.research-tool-grid{grid-template-columns:1fr}.research-studio-intro{flex-direction:column;padding:16px}.research-project-label{align-self:flex-start}.research-studio-tabs button{padding:10px 8px;font-size:10px}.research-inline-form{flex-direction:column}.research-inline-form .primary-button{justify-content:center}.rhyme-word-grid{grid-template-columns:1fr 1fr}}
+
+.research-wide-card{grid-column:1/-1}
+.research-ai-summary{padding:14px;margin:13px 0;border:1px solid #e6dced;border-radius:10px;background:#faf7fc}
+.research-ai-summary>div{display:flex;align-items:center;gap:7px;color:var(--purple-dark);font-size:11px}
+.research-ai-summary>p,.polish-ai-review>p{white-space:pre-wrap;font-size:11px;line-height:1.7;color:var(--ink);margin:9px 0 12px}
+.research-notice{padding:9px 11px;border-radius:8px;background:#fff8e9;color:#75551b;font-size:10px;line-height:1.5}
+.word-search-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:10px 0}
+.word-search-options label{display:grid;gap:6px;font-size:10px;color:var(--muted);font-weight:700}
+.word-search-options select{min-width:0;width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);font-size:10px}
+.synonym-list{display:grid;gap:8px;margin:12px 0}
+.synonym-list>b{font-size:10px;color:var(--muted)}
+.synonym-list>div,.saved-word-list,.line-match-list{display:flex;flex-wrap:wrap;gap:6px}
+.synonym-list button,.saved-word-list button,.line-match-list button{padding:7px 9px;border:1px solid var(--line);border-radius:18px;background:#faf8fc;color:var(--purple-dark);font-size:10px}
+.line-builder-text{width:100%;min-height:84px;padding:10px;border:1px solid var(--line);border-radius:9px;font:11px/1.6 'DM Sans',sans-serif;resize:vertical}
+.line-match-list{margin:10px 0 13px}
+.line-match-list button small{color:var(--muted);font-size:8px}
+.saved-word-list{margin:12px 0}
+.polish-ai-review{padding:13px;margin-top:13px;border:1px solid #e6dced;border-radius:10px;background:#faf7fc}
+.polish-ai-review>b{font-size:11px;color:var(--purple-dark)}
+.polish-ai-review .secondary-button{margin-top:4px}
+@media(max-width:720px){.research-wide-card{grid-column:auto}.word-search-options{grid-template-columns:1fr}.research-ai-summary{padding:11px}}
