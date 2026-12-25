@@ -64,6 +64,12 @@ export default function KnowledgeHubs({ section, userId, books, activeBookId, on
   const [askingKnowledge, setAskingKnowledge] = useState(false);
 
   useEffect(() => {
+    // Clear project-specific assistant state whenever the selected book changes.
+    setKnowledgeQuestion("");
+    setKnowledgeAnswer("");
+    setKnowledgeSources([]);
+    setError("");
+    setMessage("");
     if (!activeBookId) { setEntries([]); return; }
     let live = true;
     getSupabase().from("knowledge_entries").select("*").eq("book_id", activeBookId).eq("user_id", userId).order("updated_at", { ascending: false })
