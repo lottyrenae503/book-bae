@@ -35,6 +35,9 @@ export default function MediaVisualsHub({ userId, books, activeBookId, onBookCha
   const [style, setStyle] = useState<"classic" | "modern" | "minimal">("classic");
   const [aiPrompt, setAiPrompt] = useState("");
   const [visualKind, setVisualKind] = useState("Character portrait");
+  const [visualStyle, setVisualStyle] = useState("Cinematic storybook illustration");
+  const [visualMood, setVisualMood] = useState("Atmospheric and expressive");
+  const [continuityNotes, setContinuityNotes] = useState("");
   const [aiBusy, setAiBusy] = useState(false);
 
   useEffect(() => { void loadAssets(); }, [userId]);
@@ -106,7 +109,7 @@ export default function MediaVisualsHub({ userId, books, activeBookId, onBookCha
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({
-          prompt: `${visualKind} for an original book project. ${promptText}. Create a polished, original illustration with no lettering, watermark, or signature.`,
+          prompt: [visualKind + " for an original book project.", promptText + ".", "Art direction: " + visualStyle + ".", "Mood and lighting: " + visualMood + ".", continuityNotes.trim() ? "Continuity notes to keep this visual consistent with the book: " + continuityNotes.trim() + "." : "", "Create a polished, original illustration with no lettering, watermark, or signature."].filter(Boolean).join(" "),
           bookId: projectId || null,
           title: visualKind,
         }),
@@ -220,21 +223,55 @@ export default function MediaVisualsHub({ userId, books, activeBookId, onBookCha
             <div className="ai-visual-generator">
               <span className="eyebrow">AI IMAGE GENERATOR</span>
               <h2>Create original artwork</h2>
-              <p className="muted">Generate an illustration and save it directly to this project's private Media Library.</p>
+              <p className="muted">Create character portraits, places, scenes and cover artwork. Each result is saved to this book's private Media Library.</p>
               <label>What are you creating?
                 <select value={visualKind} onChange={(event) => setVisualKind(event.target.value)}>
                   <option>Character portrait</option>
+                  <option>Character full-body design</option>
                   <option>Setting illustration</option>
+                  <option>Location concept</option>
+                  <option>Scene illustration</option>
                   <option>Interior book illustration</option>
                   <option>Book cover artwork</option>
                   <option>Promotional graphic</option>
                 </select>
+                <small className="muted">Choose the artwork type to guide the composition.</small>
               </label>
               <label>Describe your visual
-                <textarea value={aiPrompt} onChange={(event) => setAiPrompt(event.target.value)} maxLength={1400} placeholder="Example: A thoughtful young astronomer in a candlelit observatory, surrounded by antique star charts, cinematic storybook illustration..." />
+                <textarea value={aiPrompt} onChange={(event) => setAiPrompt(event.target.value)} maxLength={1000} placeholder="Describe the character, place or moment. Include important details such as clothing, setting, objects and what should be visible..." />
+                <small className="muted">{aiPrompt.length}/1000 characters. Specific details help guide the result.</small>
+              </label>
+              <div className="visual-prompt-options">
+                <label>Illustration style
+                  <select value={visualStyle} onChange={(event) => setVisualStyle(event.target.value)}>
+                    <option>Cinematic storybook illustration</option>
+                    <option>Painterly digital concept art</option>
+                    <option>Detailed editorial illustration</option>
+                    <option>Soft watercolor</option>
+                    <option>Graphic novel ink and color</option>
+                    <option>Photorealistic cinematic still</option>
+                    <option>Whimsical children's book art</option>
+                    <option>Minimalist modern illustration</option>
+                  </select>
+                </label>
+                <label>Mood and lighting
+                  <select value={visualMood} onChange={(event) => setVisualMood(event.target.value)}>
+                    <option>Atmospheric and expressive</option>
+                    <option>Warm and hopeful</option>
+                    <option>Mysterious and dramatic</option>
+                    <option>Dreamlike and magical</option>
+                    <option>Bright and playful</option>
+                    <option>Quiet and contemplative</option>
+                    <option>Bold and energetic</option>
+                  </select>
+                </label>
+              </div>
+              <label>Keep details consistent (optional)
+                <textarea value={continuityNotes} onChange={(event) => setContinuityNotes(event.target.value)} maxLength={350} placeholder="Example: The character has short dark curls, a green coat and a small silver compass. Keep these details the same in future illustrations." />
+                <small className="muted">Reuse these notes for future images. This is a prompt guide, not automatic image memory.</small>
               </label>
               <div className="ai-generator-footer">
-                <small>Up to 10 saved AI visuals per day on this account.</small>
+                <small>Daily generation limit: 10 images per account.</small>
                 <button className="primary-button" onClick={() => void generateAiVisual()} disabled={aiBusy || aiPrompt.trim().length < 8}>
                   {aiBusy ? <><Loader2 size={15} className="spin"/> Creating…</> : <><Sparkles size={15}/> Generate image</>}
                 </button>
@@ -248,7 +285,7 @@ export default function MediaVisualsHub({ userId, books, activeBookId, onBookCha
             <label>Design style<select value={style} onChange={(event) => setStyle(event.target.value as typeof style)}><option value="classic">Classic editorial</option><option value="modern">Modern geometric</option><option value="minimal">Minimal frame</option></select></label>
             <label>Background color<input className="color-input" type="color" value={color} onChange={(event) => setColor(event.target.value)}/></label>
             <div className="visual-actions"><button className="secondary-button" onClick={downloadPreview}><Download size={15}/> Download SVG</button><button className="primary-button" onClick={() => void saveVisual()} disabled={busy}>{busy ? "Saving…" : <><Sparkles size={15}/> Save to library</>}</button></div>
-            <small className="muted">This is a built-in cover layout designer, not AI image generation. AI-generated artwork can be connected as a separate feature when an image-generation provider is configured.</small>
+            <small className="muted">This built-in designer creates a simple text-based cover layout. Use the AI generator above for original cover artwork.</small>
           </section>
           <section className="visual-preview-area"><div className="visual-preview-label"><BookOpen size={15}/> LIVE COVER PREVIEW</div><div className="cover-preview" dangerouslySetInnerHTML={{ __html: svg }}/></section>
         </div>
