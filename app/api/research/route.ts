@@ -77,7 +77,7 @@ export async function POST(request: NextRequest) {
   try { body = await request.json(); } catch { return fail("The request was not valid JSON.", 400); }
 
   const auth = await verifyUser(request).catch(() => ({ error: "The app's Supabase connection is not configured.", status: 500 as const }));
-  if ("error" in auth) return fail(auth.error ?? "Your session could not be verified.", auth.status);
+  if ("error" in auth) return fail(auth.error ?? "Your session could not be verified.", auth.status ?? 401);
 
   const action = typeof body.action === "string" ? body.action : "";
   const bookId = typeof body.bookId === "string" ? body.bookId : "";
