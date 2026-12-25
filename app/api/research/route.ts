@@ -119,16 +119,16 @@ export async function POST(request: NextRequest) {
       const abstract = abstractWords.filter(Boolean).join(" ").slice(0, 1800);
       const url = work.doi || work.primary_location?.landing_page_url || work.id || "";
       const authors = (work.authorships ?? []).map((item) => item.author?.display_name).filter(Boolean).slice(0, 3).join(", ");
-      const details = [authors ? "Authors: " + authors : "", work.publication_year ? "Year: " + work.publication_year : "", abstract].filter(Boolean).join("\\n");
+      const details = [authors ? "Authors: " + authors : "", work.publication_year ? "Year: " + work.publication_year : "", abstract].filter(Boolean).join("\n");
       return { title: work.title!, url, extract: details, provider: "OpenAlex · scholarly work" };
     }).filter((source) => source.url);
     const sources = [...wikiSources, ...academicSources].slice(0, MAX_SOURCES);
     if (!sources.length) return NextResponse.json({ sources: [], summary: "", message: "No results found. Try a broader search phrase." });
-    const sourceText = sources.map((source, index) => "[" + (index + 1) + "] " + source.title + "\\nProvider: " + source.provider + "\\nURL: " + source.url + "\\nReference text: " + source.extract).join("\\n\\n");
+    const sourceText = sources.map((source, index) => "[" + (index + 1) + "] " + source.title + "\nProvider: " + source.provider + "\nURL: " + source.url + "\nReference text: " + source.extract).join("\n\n");
     let summary = "";
     let aiUnavailable = false;
     try {
-      const result = await askCloudflare("Research question: " + query + "\\n\\nUse only the reference material below. Explain key findings in concise, reader-friendly language. Separate established information from uncertainty. Add [1], [2] style markers after claims so the author can trace them to the supplied source list. If the references do not answer part of the question, say so. Do not invent facts.\\n\\n" + sourceText);
+      const result = await askCloudflare("Research question: " + query + "\n\nUse only the reference material below. Explain key findings in concise, reader-friendly language. Separate established information from uncertainty. Add [1], [2] style markers after claims so the author can trace them to the supplied source list. If the references do not answer part of the question, say so. Do not invent facts.\n\n" + sourceText);
       summary = result.response;
       aiUnavailable = result.unavailable;
     } catch {
