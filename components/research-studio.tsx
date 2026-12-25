@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { BookOpen, BookmarkPlus, BookText, Globe2, Lightbulb, LoaderCircle, Music2, Search, Sparkles, WandSparkles } from "lucide-react";
+import { BookOpen, BookmarkPlus, BookText, Globe2, Lightbulb, LoaderCircle, Music2, Search, Sparkles, WandSparkles, PenLine } from "lucide-react";
 import { getSupabase } from "@/lib/supabase";
 
-type Props = { userId: string; activeBookId: string };
+type Props = { userId: string; activeBookId: string; onSendToWritingDesk: (content: string) => void };
 type WebResult = { id: number; title: string; description: string; url: string; provider: string };
 type WordResult = { word: string; score?: number; numSyllables?: number };
 type SavedWord = { id: string; title: string; content: string };
@@ -17,7 +17,7 @@ const tabs = [
   { id: "polish", label: "Publishing Polish", icon: WandSparkles },
 ] as const;
 
-export default function ResearchStudio({ userId, activeBookId }: Props) {
+export default function ResearchStudio({ userId, activeBookId, onSendToWritingDesk }: Props) {
   const [tab, setTab] = useState<(typeof tabs)[number]["id"]>("discover");
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<WebResult[]>([]);
@@ -60,7 +60,7 @@ export default function ResearchStudio({ userId, activeBookId }: Props) {
         if (live) setSavedWords((data ?? []) as SavedWord[]);
       });
     return () => { live = false; };
-  }, [activeBookId, userId, savedMessage]);
+  }, [activeBookId, userId]);
 
   const polishNotes = useMemo(() => {
     const text = polishText.trim();
@@ -155,13 +155,22 @@ export default function ResearchStudio({ userId, activeBookId }: Props) {
   async function saveToVault(title: string, content: string, kind: "research" | "note", tag: string) {
     if (!activeBookId) return;
     setSaveBusy(title); setSavedMessage(""); setResearchError(""); setWordError("");
-    const { error } = await getSupabase().from("knowledge_entries").insert({
+    const { data, error } = await getSupabase().from("knowledge_entries").insert({
       user_id: userId, book_id: activeBookId, kind, title, content,
       tags: [tag, "research-studio"], updated_at: new Date().toISOString(),
-    });
+    }).select("id,title,content,tags").single();
     setSaveBusy("");
     if (error) setSavedMessage(error.message);
-    else setSavedMessage(`Saved “${title}” to this project's Research Vault.`);
+    else {
+      if (tag === "word-bank" && data) setSavedWords((old) => [data as SavedWord, ...old.filter((item) => item.title !== title)]);
+      setSavedMessage(`Saved “${title}” to this project's Research Vault.`);
+    }
+  }
+
+  function sendToDesk(content: string) {
+    if (!activeBookId || !content.trim()) return;
+    onSendToWritingDesk(content.trim());
+    setSavedMessage("Sent to the Writing Desk and saved in the active chapter.");
   }
 
   async function runPolishReview() {
@@ -227,17 +236,17 @@ export default function ResearchStudio({ userId, activeBookId }: Props) {
           <textarea className="line-builder-text" value={lineText} onChange={(event) => setLineText(event.target.value)} placeholder="Write your line here…"/>
           <form className="research-inline-form" onSubmit={findLineMatches}><input value={lineEndWord} onChange={(event) => setLineEndWord(event.target.value)} placeholder="Find a rhyme for…"/><button className="primary-button" disabled={lineBusy || !lineEndWord.trim()}>{lineBusy ? <LoaderCircle className="spin" size={15}/> : <Search size={15}/>} Find endings</button></form>
           <div className="line-match-list">{lineMatches.slice(0, 18).map((item) => <button key={item.word} type="button" onClick={() => setLineText((old) => old.trim() ? old.replace(/([A-Za-z'-]+)([.!?,;:]*)$/, `${item.word}$2`) : item.word)}>{item.word}{item.numSyllables ? <small> · {item.numSyllables} syllables</small> : null}</button>)}</div>
-          <button type="button" className="secondary-button" disabled={!activeBookId || !lineText.trim()} onClick={() => saveToVault("Line Builder draft", lineText, "note", "line-builder")}>Save line <BookmarkPlus size={14}/></button>
+          <div className="research-action-row"><button type="button" className="secondary-button" disabled={!activeBookId || !lineText.trim()} onClick={() => saveToVault("Line Builder draft", lineText, "note", "line-builder")}>Save line <BookmarkPlus size={14}/></button><button type="button" className="secondary-button" disabled={!activeBookId || !lineText.trim()} onClick={() => sendToDesk(lineText)}><PenLine size={14}/> Send to Writing Desk</button></div>
         </div>
 
         <div className="research-tool-card">
           <span className="research-tool-icon"><BookOpen size={18}/></span><h3>Personal Word Collection</h3><p>Words saved from your word bank stay with this project and appear here for quick reuse.</p>
-          {savedWords.length ? <div className="saved-word-list">{savedWords.map((item) => <button key={item.id} type="button" onClick={() => { setWord(item.title); setTab("rhyme"); }}>{item.title}</button>)}</div> : <p className="muted">No saved words in this project's collection yet. Use the bookmark beside a word to add one.</p>}
+          {savedWords.length ? <div className="saved-word-list">{savedWords.map((item) => <button key={item.id} type="button" onClick={() => { setWord(item.title); setTab("rhyme"); lookupWord(undefined, item.title); }}>{item.title}</button>)}</div> : <p className="muted">No saved words in this project's collection yet. Use the bookmark beside a word to add one.</p>}
         </div>
       </div>}
 
       {tab === "polish" && <div className="research-tool-grid">
-        <div className="research-tool-card polish-card research-wide-card"><span className="research-tool-icon"><WandSparkles size={18}/></span><h3>Publishing Polish</h3><p>Get an editorial review of your own passage. The assistant identifies opportunities and explains them so you stay in control of every change.</p><textarea value={polishText} onChange={(event) => { setPolishText(event.target.value); setPolishReview(""); }} placeholder="Paste a passage or chapter excerpt to review…" />{polishNotes.length > 0 && <div className="polish-findings">{polishNotes.map((note) => <p key={note}>{note}</p>)}</div>}<button type="button" className="primary-button" disabled={!activeBookId || polishBusy || !polishText.trim()} onClick={runPolishReview}>{polishBusy ? <LoaderCircle className="spin" size={15}/> : <Sparkles size={15}/>} Review my writing</button>{polishError && <p className="research-error">{polishError}</p>}{polishReview && <div className="polish-ai-review"><b>Editorial feedback</b><p>{polishReview}</p><button type="button" className="secondary-button" onClick={() => saveToVault("Publishing Polish review", polishReview, "note", "editorial-review")}>Save feedback to Research Vault <BookmarkPlus size={14}/></button></div>}<small>For now, review passages up to 12,000 characters. Suggestions are editorial guidance, not a substitute for fact-checking, proofreading or publisher specifications.</small></div>
+        <div className="research-tool-card polish-card research-wide-card"><span className="research-tool-icon"><WandSparkles size={18}/></span><h3>Publishing Polish</h3><p>Get an editorial review of your own passage. The assistant identifies opportunities and explains them so you stay in control of every change.</p><textarea value={polishText} onChange={(event) => { setPolishText(event.target.value); setPolishReview(""); }} placeholder="Paste a passage or chapter excerpt to review…" />{polishNotes.length > 0 && <div className="polish-findings">{polishNotes.map((note) => <p key={note}>{note}</p>)}</div>}<button type="button" className="primary-button" disabled={!activeBookId || polishBusy || !polishText.trim()} onClick={runPolishReview}>{polishBusy ? <LoaderCircle className="spin" size={15}/> : <Sparkles size={15}/>} Review my writing</button>{polishError && <p className="research-error">{polishError}</p>}{polishReview && <div className="polish-ai-review"><b>Editorial feedback</b><p>{polishReview}</p><div className="research-action-row"><button type="button" className="secondary-button" onClick={() => saveToVault("Publishing Polish review", polishReview, "note", "editorial-review")}>Save feedback to Research Vault <BookmarkPlus size={14}/></button><button type="button" className="secondary-button" onClick={() => sendToDesk(polishReview)}><PenLine size={14}/> Send to Writing Desk</button></div></div>}<small>For now, review passages up to 12,000 characters. Suggestions are editorial guidance, not a substitute for fact-checking, proofreading or publisher specifications.</small></div>
         <div className="research-tool-card"><span className="research-tool-icon"><BookOpen size={18}/></span><h3>Writer's craft checklist</h3><ul className="polish-checklist"><li>Is each paragraph doing a clear job?</li><li>Are names, dates and places consistent?</li><li>Are quotations and outside facts attributed?</li><li>Does the tone suit the intended reader?</li><li>Have you checked spelling, punctuation and formatting?</li><li>Does the final manuscript follow your publisher's specifications?</li></ul></div>
       </div>}
       <p className="research-attribution">Research results, dictionary definitions and rhyme suggestions come from linked services. Verify facts and retain source details. Saved entries are scoped to the signed-in author's selected project.</p>
