@@ -109,8 +109,8 @@ export async function POST(request: NextRequest) {
       fetch(openAlexUrl, { headers: { "User-Agent": "BookBaeStudio/1.0 (research discovery)" }, cache: "no-store" }),
     ]);
     if (!wikiResponse.ok && !openAlexResponse.ok) return fail("Research providers are temporarily unavailable.", 502);
-    const wikiData = wikiResponse.ok ? await wikiResponse.json() as WikiResponse : {};
-    const openAlexData = openAlexResponse.ok ? await openAlexResponse.json() as OpenAlexResponse : {};
+    const wikiData: WikiResponse = wikiResponse.ok ? await wikiResponse.json() as WikiResponse : {};
+    const openAlexData: OpenAlexResponse = openAlexResponse.ok ? await openAlexResponse.json() as OpenAlexResponse : {};
     const wikiSources = Object.values(wikiData.query?.pages ?? {}).filter((page) => page.title && page.fullurl).slice(0, 3).map((page) => ({ title: page.title!, url: page.fullurl!, extract: (page.extract ?? "").slice(0, 1500), provider: "Wikipedia" }));
     const academicSources = (openAlexData.results ?? []).filter((work) => work.title).slice(0, 4).map((work) => {
       const abstractIndex = work.abstract_inverted_index ?? {};
